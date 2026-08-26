@@ -8,9 +8,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .authentication import AuthenticationService
+from .catalogue import CatalogueFormatError, load_catalogue
 from .config import load_acquisition_scope
 from .models import AuthenticationResult
-from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError, validate_output_root
+from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError
+from .planner import build_collection_plan, write_plan_artifacts
 
 
 app = FastAPI(title="ICPAU Corpus Tool", version="0.1.0")
@@ -23,7 +25,10 @@ def _page(
     request: Request,
     message: str | None = None,
     output_directory: str = "",
+    catalogue_file: str = "",
     authentication: AuthenticationResult | None = None,
+    plan_summary: dict[str, object] | None = None,
+    plan_run_directory: str = "",
 ) -> HTMLResponse:
     scope = load_acquisition_scope()
     return templates.TemplateResponse(
@@ -33,7 +38,10 @@ def _page(
             "scope": ", ".join(scope["qualification"]["include"]),
             "message": message,
             "output_directory": output_directory,
+            "catalogue_file": catalogue_file,
             "authentication": authentication,
+            "plan_summary": plan_summary,
+            "plan_run_directory": plan_run_directory,
         },
     )
 
@@ -50,24 +58,52 @@ def validate_cookie(
     output_directory: str = Form(default=""),
 ) -> HTMLResponse:
     result = authentication_service.validate(session_cookie)
-    return _page(request, result.message, output_directory, result)
+    return _page(request, result.message, output_directory, authentication=result)
 
 
 @app.post("/preview", response_class=HTMLResponse)
-def preview_placeholder(
+def preview_collection(
     request: Request,
-    session_cookie: str = Form(default=""),
     output_directory: str = Form(default=""),
+    catalogue_file: str = Form(default=""),
 ) -> HTMLResponse:
-    # Intentionally do not log, persist, echo, or otherwise use session_cookie.
-    del session_cookie
-    if output_directory:
-        try:
-            validate_output_root(Path(output_directory))
-        except UnsafeOutputRootError:
-            message = "Choose an output directory outside this repository. No preview was run."
-        else:
-            message = "Collection preview is not implemented until Pass 3."
-    else:
-        message = "Enter an external output directory. Collection preview is not implemented until Pass 3."
-    return _page(request, message, output_directory)
+    if not catalogue_file.strip():
+        return _page(
+            request,
+            "Select a local catalogue JSON file. No network request was made.",
+            output_directory,
+            catalogue_file,
+        )
+    if not output_directory.strip():
+        return _page(
+            request,
+            "Select an external output directory for plan artifacts.",
+            output_directory,
+            catalogue_file,
+        )
+    try:
+        catalogue = load_catalogue(Path(catalogue_file))
+        plan = build_collection_plan(catalogue)
+        artifacts = write_plan_artifacts(plan, Path(output_directory))
+    except UnsafeOutputRootError:
+        return _page(
+            request,
+            "Choose an output directory outside this repository. No preview was run.",
+            output_directory,
+            catalogue_file,
+        )
+    except (OSError, CatalogueFormatError, ValueError):
+        return _page(
+            request,
+            "The local catalogue could not be read or planned. No network request was made.",
+            output_directory,
+            catalogue_file,
+        )
+    return _page(
+        request,
+        "Offline collection plan created. NO FILES HAVE BEEN DOWNLOADED.",
+        output_directory,
+        catalogue_file,
+        plan_summary=plan.summary(),
+        plan_run_directory=str(artifacts.run_directory),
+    )

@@ -74,7 +74,17 @@ def test_validate_cookie_ui_renders_structured_rejection(monkeypatch) -> None:
     assert secret not in response.text
 
 
-def test_preview_remains_unavailable() -> None:
-    response = client.post("/preview", data={"output_directory": "D:\\external-corpus"})
+def test_preview_requires_local_catalogue_but_not_cookie(tmp_path) -> None:
+    fixture = PROJECT_ROOT / "tests" / "fixtures" / "catalogue_pass3.json"
+    response = client.post(
+        "/preview",
+        data={"output_directory": str(tmp_path / "external"), "catalogue_file": str(fixture)},
+    )
     assert response.status_code == 200
-    assert "not implemented until Pass 3" in response.text
+    assert "NO FILES HAVE BEEN DOWNLOADED" in response.text
+    assert "Catalogue records</dt><dd>10" in response.text
+    assert "Included</dt><dd>5" in response.text
+    assert "Excluded</dt><dd>4" in response.text
+    assert "Review</dt><dd>1" in response.text
+    assert "Unique URLs to download</dt><dd>4" in response.text
+    assert "Start Collection — Pass 4" in response.text

@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 2 provides a deployable Python package, a one-command local FastAPI application, in-memory Cookie-header validation, and a reusable low-level download engine. The engine validates known individual PDF/ZIP responses and uses safe temporary writes, but it is not exposed as an arbitrary-download UI.
+Pass 3 provides a deployable Python package, a one-command local FastAPI application, in-memory Cookie-header validation, a reusable low-level download engine, and an offline collection planner. The planner reads a local ICPAU directory-tree JSON file, classifies every reference as `INCLUDE`, `EXCLUDE`, or `REVIEW`, accounts for duplicate URLs, and writes auditable plan artifacts outside the repository.
 
-The application does **not** yet discover the portal catalogue, plan a CPA collection, filter qualifications, extract archives, classify corpus content, or perform collection runs. Those capabilities are intentionally deferred to Pass 3 and later work.
+The application does **not** fetch a catalogue, crawl ICPAU, download source files, extract archives, interpret document contents, or start collection runs. The Start Collection action remains disabled until Pass 4.
 
 ## Requirements
 
@@ -47,10 +47,30 @@ The external layout is:
 
 Cookie header values are accepted through the password-style UI field, retained only for the validation request, and never written to configuration, logs, or run ledgers.
 
+## Offline collection preview
+
+Preview does not require a Cookie. Provide:
+
+1. A local catalogue JSON file in the historical ICPAU directory-tree format.
+2. An external output root for plan artifacts.
+
+The preview writes:
+
+```text
+<output-root>/_metadata/runs/<RUN_ID>/
+  source_catalogue.json
+  collection_plan.csv
+  exclusions.csv
+  review_required.csv
+  plan_summary.json
+```
+
+No PDF, ZIP, or other source document is downloaded.
+
 ## Development
 
 ```powershell
 pytest
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).

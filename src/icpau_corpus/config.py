@@ -18,6 +18,14 @@ def load_acquisition_scope(path: Path | None = None) -> dict[str, Any]:
         raise ValueError("Acquisition scope must be a YAML mapping.")
     qualification = data.get("qualification")
     if not isinstance(qualification, dict) or qualification.get("include") != ["CPA"]:
-        raise ValueError("Acquisition scope must currently include only CPA.")
+        raise ValueError("Acquisition scope must include CPA as its sole target qualification.")
+    if qualification.get("exclude") != ["ATD", "ATC", "CTA"]:
+        raise ValueError("Acquisition scope must explicitly exclude ATD, ATC, and CTA.")
+    categories = data.get("categories")
+    if not isinstance(categories, dict) or not isinstance(categories.get("include"), dict):
+        raise ValueError("Acquisition scope must define included material categories.")
+    unknown = data.get("unknown")
+    if not isinstance(unknown, dict) or unknown.get("action") != "review":
+        raise ValueError("Unknown acquisition scope must require review.")
     return data
 

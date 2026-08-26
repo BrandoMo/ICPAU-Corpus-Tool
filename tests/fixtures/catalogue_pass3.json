@@ -1,0 +1,131 @@
+[
+  {
+    "text": "Students",
+    "nodes": [
+      {
+        "text": "PAST PAPERS",
+        "nodes": [
+          {
+            "text": "CPA",
+            "nodes": [
+              {
+                "text": "Generated CPA Question Paper.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/CPA Question Paper.pdf",
+                "color": "fixture",
+                "size_bytes": 1234
+              },
+              {
+                "text": "Generated CPA Duplicate Reference.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/CPA Question Paper.pdf",
+                "color": "fixture",
+                "size_bytes": 1234
+              }
+            ]
+          },
+          {
+            "text": "ATD",
+            "nodes": [
+              {
+                "text": "Generated ATD Paper.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/ATD Paper.pdf",
+                "color": "fixture"
+              }
+            ]
+          },
+          {
+            "text": "CTA",
+            "nodes": [
+              {
+                "text": "Generated CTA Paper.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/CTA Paper.pdf",
+                "color": "fixture"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "SOLUTIONS",
+        "nodes": [
+          {
+            "text": "CPA Previous",
+            "nodes": [
+              {
+                "text": "Generated CPA Solution.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/CPA Solution.pdf",
+                "color": "fixture",
+                "size": "456"
+              }
+            ]
+          },
+          {
+            "text": "ATC",
+            "nodes": [
+              {
+                "text": "Generated ATC Solution.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/ATC Solution.pdf",
+                "color": "fixture"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "COMMENTS",
+        "nodes": [
+          {
+            "text": "CPA",
+            "nodes": [
+              {
+                "text": "Generated Examiner's Comments & Report.pdf",
+                "href": "https://icpauportal.com/online/downloads/generated/Examiner's Comments & Report.pdf",
+                "color": "fixture"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "MODEL PAPERS 2023",
+        "nodes": [
+          {
+            "text": "MODEL PAPERS",
+            "nodes": [
+              {
+                "text": "CPA",
+                "nodes": [
+                  {
+                    "text": "Generated CPA Model Material.pdf",
+                    "href": "https://icpauportal.com/online/downloads/generated/CPA Model Material.pdf",
+                    "color": "fixture"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "STUDENT ENGAGEMENT WEBINARS",
+        "nodes": [
+          {
+            "text": "Generated Webinar Archive.zip",
+            "href": "https://icpauportal.com/online/downloads/generated/Webinar Archive.zip",
+            "color": "fixture"
+          }
+        ]
+      },
+      {
+        "text": "MISCELLANEOUS",
+        "nodes": [
+          {
+            "text": "Generated Unknown Item.pdf",
+            "href": "https://icpauportal.com/online/downloads/generated/Unknown Item.pdf",
+            "color": "fixture"
+          }
+        ]
+      }
+    ]
+  }
+]
+
