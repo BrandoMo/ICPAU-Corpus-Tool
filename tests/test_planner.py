@@ -32,7 +32,10 @@ def test_plan_counts_reconcile_and_duplicate_url_is_counted_once() -> None:
     assert summary["review_references"] == 1
     assert summary["unique_source_urls"] == 9
     assert summary["duplicate_catalogue_references"] == 1
+    assert summary["duplicate_archive_content_references"] == 0
     assert summary["unique_download_urls"] == 4
+    assert summary["estimated_distinct_source_downloads"] == 4
+    assert summary["collection_ready"] is False
     duplicate = next(item for item in plan.records if item.is_duplicate_reference)
     assert duplicate.canonical_source_url_reference != duplicate.record.record_id
 
@@ -63,14 +66,15 @@ def test_plan_artifacts_include_every_exclusion_and_review(tmp_path) -> None:
 
 
 def test_ui_preview_performs_no_network_or_download(monkeypatch, tmp_path) -> None:
-    calls = {"network": 0, "download": 0}
+    calls = {"network": 0, "downloader": 0, "source_downloads": 0}
 
     def fail_network(*args, **kwargs):
         calls["network"] += 1
         raise AssertionError("offline preview must not use the network")
 
     def fail_download(*args, **kwargs):
-        calls["download"] += 1
+        calls["downloader"] += 1
+        calls["source_downloads"] += 1
         raise AssertionError("offline preview must not call the downloader")
 
     monkeypatch.setattr(urllib.request, "urlopen", fail_network)
@@ -83,5 +87,13 @@ def test_ui_preview_performs_no_network_or_download(monkeypatch, tmp_path) -> No
         },
     )
     assert response.status_code == 200
-    assert calls == {"network": 0, "download": 0}
+    assert calls == {"network": 0, "downloader": 0, "source_downloads": 0}
     assert "NO FILES HAVE BEEN DOWNLOADED" in response.text
+
+
+def test_collection_ready_true_only_when_no_review_records() -> None:
+    plan = fixture_plan()
+    complete = type(plan)(catalogue=plan.catalogue, records=tuple(item for item in plan.records if item not in plan.review))
+    assert plan.collection_ready is False
+    assert complete.collection_ready is True
+    assert complete.summary()["collection_ready"] is True

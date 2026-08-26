@@ -24,8 +24,20 @@ def load_acquisition_scope(path: Path | None = None) -> dict[str, Any]:
     categories = data.get("categories")
     if not isinstance(categories, dict) or not isinstance(categories.get("include"), dict):
         raise ValueError("Acquisition scope must define included material categories.")
+    filename = data.get("filename_qualification")
+    if not isinstance(filename, dict) or filename.get("precedence") != "after_explicit_hierarchy":
+        raise ValueError("Filename qualification must follow explicit hierarchy evidence.")
+    if set(filename.get("rule_ids", {})) != {"CPA", "ATD", "ATC", "CTA"}:
+        raise ValueError("Filename qualification must define the recognized qualification rule IDs.")
+    archive = data.get("archive_necessity")
+    if not isinstance(archive, dict) or archive.get("unknown") != "review":
+        raise ValueError("Unknown archive necessity must require review.")
+    image = data.get("non_document_image")
+    if not isinstance(image, dict) or image.get("rule_id") != "EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE":
+        raise ValueError("Non-document image policy must define its evidence-backed rule ID.")
+    if image.get("extension_alone_is_sufficient") is not False:
+        raise ValueError("An image extension alone must not trigger exclusion.")
     unknown = data.get("unknown")
     if not isinstance(unknown, dict) or unknown.get("action") != "review":
         raise ValueError("Unknown acquisition scope must require review.")
     return data
-

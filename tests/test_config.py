@@ -6,3 +6,7 @@ def test_configuration_loads_cpa_scope() -> None:
     assert scope["qualification"]["include"] == ["CPA"]
     assert scope["qualification"]["exclude"] == ["ATD", "ATC", "CTA"]
     assert scope["unknown"] == {"action": "review", "reason_code": "REVIEW_UNKNOWN_SCOPE"}
+    assert scope["filename_qualification"]["precedence"] == "after_explicit_hierarchy"
+    assert scope["archive_necessity"]["unknown"] == "review"
+    assert scope["non_document_image"]["rule_id"] == "EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE"
+    assert scope["non_document_image"]["extension_alone_is_sufficient"] is False

@@ -87,4 +87,6 @@ def test_preview_requires_local_catalogue_but_not_cookie(tmp_path) -> None:
     assert "Excluded</dt><dd>4" in response.text
     assert "Review</dt><dd>1" in response.text
     assert "Unique URLs to download</dt><dd>4" in response.text
-    assert "Start Collection — Pass 4" in response.text
+    assert "COLLECTION NOT READY" in response.text
+    assert "Start Collection — Not Enabled Yet" in response.text
+    assert 'disabled aria-disabled="true"' in response.text

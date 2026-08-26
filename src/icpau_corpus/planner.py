@@ -27,8 +27,12 @@ PLAN_FIELDS = (
     "matched_rule_id",
     "qualification",
     "material_category",
+    "archive_scope_classification",
+    "archive_sha256_if_local",
     "is_duplicate_reference",
+    "is_duplicate_archive_content_reference",
     "canonical_source_url_reference",
+    "canonical_archive_content_reference",
     "size_bytes_if_known",
 )
 
@@ -39,6 +43,8 @@ class PlannedRecord:
     scope: ScopeDecision
     is_duplicate_reference: bool
     canonical_source_url_reference: str
+    is_duplicate_archive_content_reference: bool = False
+    canonical_archive_content_reference: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,9 +64,18 @@ class CollectionPlan:
     def review(self) -> tuple[PlannedRecord, ...]:
         return tuple(item for item in self.records if item.scope.decision is ScopeDecisionValue.REVIEW)
 
+    @property
+    def collection_ready(self) -> bool:
+        """Execution may proceed only after every parsed record has a final decision."""
+        return not self.review
+
     def summary(self) -> dict[str, Any]:
         unique_all = {item.canonical_source_url_reference for item in self.records}
         unique_included = {item.canonical_source_url_reference for item in self.included}
+        distinct_downloads = {
+            (f"sha256:{item.scope.archive_sha256_if_local}" if item.scope.archive_sha256_if_local else item.canonical_source_url_reference)
+            for item in self.included
+        }
         known_sizes: dict[str, int] = {}
         for item in self.records:
             size = item.record.size_bytes_if_known
@@ -71,14 +86,18 @@ class CollectionPlan:
             "total_references": len(self.records),
             "unique_source_urls": len(unique_all),
             "duplicate_catalogue_references": sum(item.is_duplicate_reference for item in self.records),
+            "duplicate_archive_content_references": sum(item.is_duplicate_archive_content_reference for item in self.records),
             "included_references": len(self.included),
             "excluded_references": len(self.excluded),
             "review_references": len(self.review),
+            "collection_ready": self.collection_ready,
             "unique_download_urls": len(unique_included),
+            "estimated_distinct_source_downloads": len(distinct_downloads),
             "included_by_qualification": _counts(item.scope.qualification for item in self.included),
             "included_by_category": _counts(item.scope.material_category for item in self.included),
             "excluded_by_reason": _counts(item.scope.reason_code for item in self.excluded),
             "review_by_reason": _counts(item.scope.reason_code for item in self.review),
+            "archive_decisions": _counts(item.scope.archive_scope_classification for item in self.records),
             "extension_counts": _counts(item.record.extension or "<none>" for item in self.records),
             "records_with_known_size": len(known_sizes),
             "known_total_bytes": sum(known_sizes.values()),
@@ -110,16 +129,22 @@ def _canonical_url(record: CatalogueRecord) -> str:
 def build_collection_plan(catalogue: Catalogue, classifier: ScopeClassifier | None = None) -> CollectionPlan:
     active_classifier = classifier or ScopeClassifier()
     canonical_record_ids: dict[str, str] = {}
+    canonical_archive_ids: dict[str, str] = {}
     planned: list[PlannedRecord] = []
     for record in catalogue.records:
         key = _canonical_url(record)
         canonical_id = canonical_record_ids.setdefault(key, record.record_id)
+        scope = active_classifier.classify(record)
+        archive_sha = scope.archive_sha256_if_local
+        canonical_archive_id = canonical_archive_ids.setdefault(archive_sha, record.record_id) if archive_sha else ""
         planned.append(
             PlannedRecord(
                 record=record,
-                scope=active_classifier.classify(record),
+                scope=scope,
                 is_duplicate_reference=canonical_id != record.record_id,
                 canonical_source_url_reference=canonical_id,
+                is_duplicate_archive_content_reference=bool(archive_sha and canonical_archive_id != record.record_id),
+                canonical_archive_content_reference=canonical_archive_id,
             )
         )
     return CollectionPlan(catalogue=catalogue, records=tuple(planned))
@@ -137,8 +162,12 @@ def _row(item: PlannedRecord) -> dict[str, object]:
         "matched_rule_id": item.scope.matched_rule_id,
         "qualification": item.scope.qualification,
         "material_category": item.scope.material_category,
+        "archive_scope_classification": item.scope.archive_scope_classification,
+        "archive_sha256_if_local": item.scope.archive_sha256_if_local,
         "is_duplicate_reference": str(item.is_duplicate_reference).lower(),
+        "is_duplicate_archive_content_reference": str(item.is_duplicate_archive_content_reference).lower(),
         "canonical_source_url_reference": item.canonical_source_url_reference,
+        "canonical_archive_content_reference": item.canonical_archive_content_reference,
         "size_bytes_if_known": "" if item.record.size_bytes_if_known is None else item.record.size_bytes_if_known,
     }
 

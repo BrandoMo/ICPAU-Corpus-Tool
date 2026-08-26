@@ -1,7 +1,10 @@
 import pytest
 
-from icpau_corpus.catalogue import CatalogueRecord, load_catalogue
+from pathlib import Path
+
+from icpau_corpus.catalogue import Catalogue, CatalogueRecord, load_catalogue
 from icpau_corpus.paths import PROJECT_ROOT
+from icpau_corpus.planner import build_collection_plan
 from icpau_corpus.scope import ScopeClassifier, ScopeDecisionValue
 
 
@@ -76,3 +79,96 @@ def test_unknown_path_requires_review() -> None:
     decision = decisions_by_filename()["Generated Unknown Item.pdf"]
     assert decision.decision is ScopeDecisionValue.REVIEW
     assert decision.reason_code == "REVIEW_UNKNOWN_SCOPE"
+
+
+def generic_record(
+    filename: str,
+    *,
+    hierarchy=("Students", "COMMENTS"),
+    record_id: str | None = None,
+) -> CatalogueRecord:
+    return CatalogueRecord(
+        record_id=record_id or f"generated-{filename}",
+        source_url=f"https://icpauportal.com/online/downloads/generated/{filename}",
+        portal_path="/".join((*hierarchy, filename)),
+        filename=filename,
+        extension=Path(filename).suffix.lower(),
+        directory_hierarchy=hierarchy,
+        source_metadata={},
+    )
+
+
+@pytest.mark.parametrize(
+    ("filename", "decision", "qualification", "rule_id"),
+    [
+        ("CPA Reports June 2017.pdf", ScopeDecisionValue.INCLUDE, "CPA", "EXPLICIT_FILENAME_QUALIFICATION_CPA"),
+        ("ATD Examiners Reports.pdf", ScopeDecisionValue.EXCLUDE, "ATD", "EXPLICIT_FILENAME_QUALIFICATION_ATD"),
+        ("CTA June 2017 reports.pdf", ScopeDecisionValue.EXCLUDE, "CTA", "EXPLICIT_FILENAME_QUALIFICATION_CTA"),
+    ],
+)
+def test_anchored_filename_qualification(filename, decision, qualification, rule_id) -> None:
+    result = ScopeClassifier(archive_evidence={}).classify(generic_record(filename))
+    assert result.decision is decision
+    assert result.qualification == qualification
+    assert result.matched_rule_id == rule_id
+
+
+@pytest.mark.parametrize("filename", ["SCPart Schedule.pdf", "ATDecision.pdf", "CTAudit Notes.pdf", "Report CPA 2020.pdf"])
+def test_embedded_or_unanchored_qualification_letters_do_not_classify(filename) -> None:
+    result = ScopeClassifier(archive_evidence={}).classify(generic_record(filename))
+    assert result.decision is ScopeDecisionValue.REVIEW
+
+
+def test_explicit_hierarchy_qualification_precedes_filename_qualification() -> None:
+    result = ScopeClassifier(archive_evidence={}).classify(
+        generic_record("ATD misleading label.pdf", hierarchy=("Students", "COMMENTS", "CPA"))
+    )
+    assert result.decision is ScopeDecisionValue.INCLUDE
+    assert result.qualification == "CPA"
+    assert result.matched_rule_id == "INCLUDE_CPA_COMMENTS"
+
+
+def test_confirmed_non_document_portal_image_is_excluded() -> None:
+    record = generic_record(
+        "142550.jpg",
+        hierarchy=("Students", "PAST PAPERS"),
+        record_id="rec_e7309ee8d4316fd75c8b",
+    )
+    result = ScopeClassifier().classify(record)
+    assert result.decision is ScopeDecisionValue.EXCLUDE
+    assert result.reason_code == "EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE"
+
+
+@pytest.mark.parametrize("filename", ["Unresolved Scan.jpg", "Unresolved Scan.jpeg"])
+def test_image_extension_alone_is_not_sufficient_for_exclusion(filename) -> None:
+    result = ScopeClassifier(archive_evidence={}, non_document_image_evidence={}).classify(
+        generic_record(filename, hierarchy=("Students", "PAST PAPERS"))
+    )
+    assert result.decision is ScopeDecisionValue.REVIEW
+    assert result.reason_code == "REVIEW_UNKNOWN_SCOPE"
+
+
+def test_ambiguous_image_remains_review() -> None:
+    result = ScopeClassifier().classify(
+        generic_record("Potential Study Diagram.jpg", hierarchy=("Students", "PAST PAPERS"))
+    )
+    assert result.decision is ScopeDecisionValue.REVIEW
+
+
+def test_legitimate_image_like_target_evidence_is_not_excluded() -> None:
+    result = ScopeClassifier().classify(
+        generic_record("Study Diagram.jpg", hierarchy=("Students", "PAST PAPERS", "CPA"))
+    )
+    assert result.decision is ScopeDecisionValue.INCLUDE
+    assert result.reason_code == "INCLUDE_CPA_QUESTION_PAPERS"
+
+
+def test_resolved_historical_image_allows_zero_review_and_ready() -> None:
+    record = generic_record(
+        "142550.jpg",
+        hierarchy=("Students", "PAST PAPERS"),
+        record_id="rec_e7309ee8d4316fd75c8b",
+    )
+    plan = build_collection_plan(Catalogue(Path("historical-image.json"), "fixture", (record,)))
+    assert len(plan.review) == 0
+    assert plan.collection_ready is True

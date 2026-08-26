@@ -2,7 +2,7 @@
 
 The rules below were derived read-only from `D:\PROJECT_FILES\SMART_BANK\dir_tree.json`, the frozen mature downloader’s `is_exam_material` branch-selection behavior, and its existing URL regression tests. The historical catalogue contains `Students/<branch>/...` hierarchy nodes with file fields `text`, `href`, and `color`.
 
-All labels are whitespace-normalized and case-insensitive, then compared as complete hierarchy components or complete student-branch labels. Filename substring matching is not used for qualification or category decisions.
+All hierarchy labels are whitespace-normalized and case-insensitive, then compared as complete hierarchy components or complete student-branch labels. Pass 4A permits a filename qualification only at the start of a filename and only when an exact configured token is followed by end-of-name or a label separator (whitespace, underscore, hyphen, dot, or opening parenthesis). Loose and unanchored substring matching remains forbidden.
 
 | Rule ID | Decision | Historical evidence and example | Reason and false-positive control | Tests |
 |---|---|---|---|---|
@@ -17,6 +17,12 @@ All labels are whitespace-normalized and case-insensitive, then compared as comp
 | `EXCLUDE_CATEGORY_ENGAGEMENT_SEMINAR` | EXCLUDE | `Students/ENGAGEMENT SEMINAR/STUDENT ENGAGEMENT WEBINARS MARCH 2024.zip` | Exact second-level branch; seminar words elsewhere do not match. | `test_historical_category_rules` |
 | `EXCLUDE_CATEGORY_SEMINAR_PRESENTATIONS` | EXCLUDE | `Students/seminar_presentations/...` | Exact second-level branch; presentation files under included exam branches are not broadly excluded. | `test_historical_category_rules` |
 | `REVIEW_UNKNOWN_SCOPE` | REVIEW | Historical unqualified/direct branch references and the generated `Students/MISCELLANEOUS/...` fixture | Prevents uncertain records from being silently included or discarded. | `test_unknown_path_requires_review` |
+| `EXPLICIT_FILENAME_QUALIFICATION_CPA` | INCLUDE when category is included | `Students/Comments/2017/June/CPA Reports June 2017.pdf` | Applies only when hierarchy has no qualification. Start-anchored exact token and separator prevent `SCPart` or `Report CPA` matches. Hierarchy qualification has precedence. | `test_anchored_filename_qualification`, `test_embedded_or_unanchored_qualification_letters_do_not_classify`, `test_explicit_hierarchy_qualification_precedes_filename_qualification` |
+| `EXPLICIT_FILENAME_QUALIFICATION_ATD` | EXCLUDE | `Students/Comments/2017/June/ATD Examiners Reports.pdf` | Same anchor/separator protection and hierarchy precedence. | `test_anchored_filename_qualification` |
+| `EXPLICIT_FILENAME_QUALIFICATION_CTA` | EXCLUDE | `Students/Comments/2017/June/CTA June 2017 reports.pdf` | Same anchor/separator protection and hierarchy precedence. | `test_anchored_filename_qualification` |
+| `INCLUDE_REQUIRED_MIXED_ARCHIVE` | INCLUDE | Three reviewed generic archive references in `reports/archive_scope_analysis.csv` | General archive model includes a mixed container only when at least one recognized CPA member lacks independent coverage. Evidence is recomputed from member counts; archive name is not the rule. | `test_general_archive_necessity_model`, `test_case_variant_solution_references_share_physical_archive_evidence` |
+| `REVIEW_ARCHIVE_SCOPE` | REVIEW | Any archive assessment with unknown or unreconciled members | Incomplete archive evidence cannot be forced to a final decision. | `test_general_archive_necessity_model` |
+| `EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE` | EXCLUDE | `Students/PAST PAPERS/142550.jpg` | The existing 6,003-byte, 103 by 158 JPEG was confirmed by local metadata and human visual inspection to contain no meaningful examination/study document content. A checked-in evidence determination is required; `.jpg`/`.jpeg` alone never triggers the rule. Explicit target hierarchy evidence has precedence. | `test_confirmed_non_document_portal_image_is_excluded`, `test_image_extension_alone_is_not_sufficient_for_exclusion`, `test_ambiguous_image_remains_review`, `test_legitimate_image_like_target_evidence_is_not_excluded` |
 
 ## Reference counts used during rule recovery
 
@@ -54,3 +60,13 @@ The seven unresolved historical paths remain `REVIEW_UNKNOWN_SCOPE` because thei
 - `Students/Solutions/Solutions.zip`
 
 Some filenames appear suggestive, but Pass 3 intentionally does not turn those filename hints into acquisition rules.
+
+## Pass 4A historical validation
+
+Validation identifier: `PASS4A_HISTORICAL_LOCAL_20260827`.
+
+Pass 4A used existing local evidence only. The three anchored qualification filenames resolved to CPA INCLUDE, ATD EXCLUDE, and CTA EXCLUDE. The three generic archive references resolved to INCLUDE because their mixed archives contain CPA members not fully represented by independently included source/member hashes. `Students/PAST PAPERS/142550.jpg` resolves to `EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE`: deterministic metadata identifies a valid 6,003-byte, 103 by 158 JPEG, and direct human visual inspection confirms it contains no meaningful examination/study document content.
+
+The resulting historical plan contains 2,861 references and 2,860 unique URLs: 1,612 INCLUDE, 1,249 EXCLUDE, and zero REVIEW. Relative to Pass 3, four records changed from REVIEW to INCLUDE and three changed from REVIEW to EXCLUDE. `COLLECTION_READY` is true, but collection execution remains unauthorized and the UI Start Collection control remains disabled.
+
+Rule precedence is: explicit hierarchy qualification, then exact anchored filename qualification, then archive necessity evidence, then explicit non-document-image evidence, then unknown review. Exact excluded branch policy remains an independent higher-level category guard.

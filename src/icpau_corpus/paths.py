@@ -12,6 +12,8 @@ TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
 CONFIG_DIR = PROJECT_ROOT / "config"
 DEFAULT_SCOPE_FILE = CONFIG_DIR / "acquisition_scope.yaml"
+DEFAULT_ARCHIVE_EVIDENCE_FILE = PROJECT_ROOT / "reports" / "archive_scope_analysis.csv"
+DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE = PROJECT_ROOT / "reports" / "non_document_image_evidence.csv"
 
 
 class UnsafeOutputRootError(ValueError):

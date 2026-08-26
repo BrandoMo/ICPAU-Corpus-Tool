@@ -11,7 +11,7 @@
       <header>
         <p class="eyebrow">Local collection workspace</p>
         <h1>ICPAU Corpus Tool</h1>
-        <p class="status">Pass 3 collection planner — local catalogue classification only. No portal files are downloaded.</p>
+        <p class="status">Pass 4A scope-closure planner — local catalogue and checked-in evidence only. No portal files are downloaded.</p>
       </header>
 
       {% if message %}
@@ -39,13 +39,16 @@
         <p class="hint">Choose a location outside this Git repository.</p>
 
         <button class="primary" formaction="/preview">Preview Collection</button>
-        <button class="secondary" type="button" disabled aria-disabled="true">Start Collection — Pass 4</button>
+        <button class="secondary" type="button" disabled aria-disabled="true">Start Collection — Not Enabled Yet</button>
       </form>
 
       {% if plan_summary %}
       <section class="plan-results" aria-labelledby="plan-heading">
         <p class="no-download">NO FILES HAVE BEEN DOWNLOADED</p>
         <h2 id="plan-heading">Collection preview</h2>
+        <p class="readiness {% if plan_summary.collection_ready %}ready{% else %}not-ready{% endif %}">
+          COLLECTION {% if plan_summary.collection_ready %}READY{% else %}NOT READY{% endif %}
+        </p>
         <dl class="metrics">
           <div><dt>Catalogue records</dt><dd>{{ plan_summary.total_references }}</dd></div>
           <div><dt>Included</dt><dd>{{ plan_summary.included_references }}</dd></div>
@@ -53,6 +56,8 @@
           <div><dt>Review</dt><dd>{{ plan_summary.review_references }}</dd></div>
           <div><dt>Unique URLs to download</dt><dd>{{ plan_summary.unique_download_urls }}</dd></div>
           <div><dt>Duplicate references</dt><dd>{{ plan_summary.duplicate_catalogue_references }}</dd></div>
+          <div><dt>Duplicate archive content</dt><dd>{{ plan_summary.duplicate_archive_content_references }}</dd></div>
+          <div><dt>Distinct planned sources</dt><dd>{{ plan_summary.estimated_distinct_source_downloads }}</dd></div>
         </dl>
         <div class="breakdowns">
           <div>
@@ -62,6 +67,12 @@
           <div>
             <h3>Excluded by reason</h3>
             <ul>{% for label, count in plan_summary.excluded_by_reason.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Archive decisions</h3>
+            {% if plan_summary.archive_decisions %}
+            <ul>{% for label, count in plan_summary.archive_decisions.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+            {% else %}<p class="hint">No archive evidence decisions in this catalogue.</p>{% endif %}
           </div>
         </div>
         <p class="hint">Plan artifacts: {{ plan_run_directory }}</p>

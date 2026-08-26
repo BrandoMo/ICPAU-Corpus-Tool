@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pass 3 decides what belongs in the intended CPA collection before any download begins. Classification is entirely offline and uses only explicit catalogue hierarchy evidence. Every catalogue reference receives `INCLUDE`, `EXCLUDE`, or `REVIEW`; no reference silently disappears.
+Pass 4A decides what belongs in the intended CPA collection before any download begins. Classification is entirely offline and uses explicit catalogue evidence plus small, checked-in determinations derived from existing local evidence. Every catalogue reference receives `INCLUDE`, `EXCLUDE`, or `REVIEW`; no reference silently disappears.
 
 Acquisition scope is not document identity. The planner does not read document contents, infer question-paper identity from filenames, apply Sieve logic, or repair the historical corpus.
 
@@ -33,11 +33,13 @@ These rules avoid webinar, recording, presentation, and seminar archives that ar
 
 Exclusions happen before download to reduce unnecessary data transfer and preserve an auditable answer to “why was this item not collected?” Every excluded reference is written to `exclusions.csv`.
 
+An image may also be excluded as `EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE` only when a checked-in evidence record combines deterministic local metadata with human visual confirmation that it is a non-document portal/source artifact. The historical example is `Students/PAST PAPERS/142550.jpg`. Image extension alone is insufficient: an ambiguous JPG/JPEG remains REVIEW, while explicit CPA hierarchy evidence continues to include legitimate image-like target material.
+
 ## Review
 
 `REVIEW` means the local catalogue does not provide enough explicit evidence for deterministic CPA inclusion or a known exclusion. These references receive `REVIEW_UNKNOWN_SCOPE` and appear only in `review_required.csv`, never mixed with exclusions.
 
-Pass 3 defines no override. A later collection workflow must not start while unresolved review records remain unless a deliberate policy is separately sanctioned.
+Pass 4A defines no override. `COLLECTION_READY` becomes true only when the parsed plan has no unresolved review records. That gate does not authorize execution; Start Collection remains disabled.
 
 ## Duplicate references
 
@@ -45,4 +47,4 @@ Each catalogue reference remains in the plan, including duplicates. The first no
 
 ## Boundaries
 
-Pass 3 does not perform portal access, downloading, ZIP extraction, Sieve classification, deduplication, historical month/paper corrections, logical-QP repairs, curriculum completeness work, or corpus copying.
+Pass 4A does not perform portal access, downloading, ZIP extraction, Sieve classification, historical month/paper corrections, logical-QP repairs, curriculum completeness work, or corpus copying.

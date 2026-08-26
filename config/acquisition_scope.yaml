@@ -1,4 +1,4 @@
-policy_version: 1
+policy_version: 2
 
 qualification:
   include:
@@ -21,6 +21,33 @@ qualification:
       - ATC
     CTA:
       - CTA
+
+filename_qualification:
+  precedence: after_explicit_hierarchy
+  anchor: start_of_filename
+  separator_pattern: "[\\s_.(\\-]"
+  rule_ids:
+    CPA: EXPLICIT_FILENAME_QUALIFICATION_CPA
+    ATD: EXPLICIT_FILENAME_QUALIFICATION_ATD
+    ATC: EXPLICIT_FILENAME_QUALIFICATION_ATC
+    CTA: EXPLICIT_FILENAME_QUALIFICATION_CTA
+
+archive_necessity:
+  precedence: after_qualification_evidence
+  evidence_source: reports/archive_scope_analysis.csv
+  target_missing_direct: include
+  target_fully_available_direct: exclude
+  unknown: review
+
+non_document_image:
+  rule_id: EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE
+  decision: exclude
+  precedence: after_target_and_archive_evidence
+  evidence_source: reports/non_document_image_evidence.csv
+  required_evidence:
+    - local_file_metadata
+    - human_visual_inspection
+  extension_alone_is_sufficient: false
 
 categories:
   include:

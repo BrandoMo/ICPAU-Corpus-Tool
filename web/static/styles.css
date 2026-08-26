@@ -54,6 +54,9 @@ button:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .65; }
 .plan-results { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #d3dfda; }
 .plan-results h2 { margin: .4rem 0 1rem; }
 .no-download { padding: .75rem; border-radius: 8px; background: #eaf7f1; color: #1e6047; font-weight: 800; text-align: center; }
+.readiness { padding: .75rem; border-radius: 8px; font-weight: 850; letter-spacing: .05em; text-align: center; }
+.readiness.ready { background: #eaf7f1; color: #1e6047; }
+.readiness.not-ready { background: #fff0f0; color: #8b3030; }
 .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .metrics div { padding: .8rem; border-radius: 8px; background: #f1f5f3; }
 .metrics dt { color: #61726b; font-size: .82rem; }

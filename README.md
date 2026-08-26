@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 3 provides a deployable Python package, a one-command local FastAPI application, in-memory Cookie-header validation, a reusable low-level download engine, and an offline collection planner. The planner reads a local ICPAU directory-tree JSON file, classifies every reference as `INCLUDE`, `EXCLUDE`, or `REVIEW`, accounts for duplicate URLs, and writes auditable plan artifacts outside the repository.
+Pass 4A provides a deployable Python package, a one-command local FastAPI application, in-memory Cookie-header validation, a reusable low-level download engine, and an offline collection planner. The planner reads a local ICPAU directory-tree JSON file, classifies every reference as `INCLUDE`, `EXCLUDE`, or `REVIEW`, distinguishes archive relevance from download necessity, accounts for duplicate URLs, exposes a `COLLECTION_READY` gate, and writes auditable plan artifacts outside the repository.
 
-The application does **not** fetch a catalogue, crawl ICPAU, download source files, extract archives, interpret document contents, or start collection runs. The Start Collection action remains disabled until Pass 4.
+The application does **not** fetch a catalogue, crawl ICPAU, download source files, extract archives, interpret document contents, or start collection runs. The Start Collection action remains explicitly disabled. `COLLECTION_READY` is true only when a successfully parsed plan contains no `REVIEW` records; it does not itself authorize execution.
 
 ## Requirements
 
@@ -73,4 +73,4 @@ No PDF, ZIP, or other source document is downloaded.
 pytest
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
