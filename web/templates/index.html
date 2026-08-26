@@ -11,14 +11,20 @@
       <header>
         <p class="eyebrow">Local collection workspace</p>
         <h1>ICPAU Corpus Tool</h1>
-        <p class="status">Pass 1 foundation — authentication and downloading are not yet implemented.</p>
+        <p class="status">Pass 2 foundation — authentication validation is active; collection planning remains unavailable.</p>
       </header>
 
-      {% if message %}<div class="message" role="status">{{ message }}</div>{% endif %}
+      {% if message %}
+        <div class="message" role="status"{% if authentication %} data-auth-status="{{ authentication.status.value }}"{% endif %}>
+          {% if authentication %}<strong>{{ authentication.status.value }}</strong><br>{% endif %}
+          {{ message }}
+        </div>
+      {% endif %}
 
       <form method="post">
-        <label for="session_cookie">ICPAU Session Cookie</label>
+        <label for="session_cookie">ICPAU Cookie Header</label>
         <input id="session_cookie" name="session_cookie" type="password" autocomplete="off" spellcheck="false">
+        <p class="hint">Use name=value or multiple name=value pairs separated by semicolons. The value stays in memory.</p>
         <button class="secondary" formaction="/validate-cookie">Validate Cookie</button>
 
         <label for="scope">Collection Scope</label>
@@ -28,9 +34,8 @@
         <input id="output_directory" name="output_directory" type="text" value="{{ output_directory }}" placeholder="C:\\data\\icpau-corpus">
         <p class="hint">Choose a location outside this Git repository.</p>
 
-        <button class="primary" formaction="/preview">Preview Collection</button>
+        <button class="primary" formaction="/preview" disabled aria-disabled="true">Preview Collection — Pass 3</button>
       </form>
     </main>
   </body>
 </html>
-

@@ -2,7 +2,7 @@
 
 This production-oriented package is derived from lessons in an existing development and forensic workspace, `ICPAU_RAG_Prep`. That workspace remains reference-only.
 
-Pass 1 created a clean package skeleton and one-command local application. Historical acquisition runs, freezes, downloaded ICPAU corpus files, archives, partial downloads, bulk reports, and other generated material were intentionally not copied. No authentication or downloader code was migrated in this pass.
+Pass 1 created a clean package skeleton and one-command local application. It was committed separately as `c2a206c` before downloader migration began. Historical acquisition runs, freezes, downloaded ICPAU corpus files, archives, partial downloads, bulk reports, and other generated material were intentionally not copied.
 
-The next pass is expected to migrate the authentication boundary and downloader behavior deliberately, with tests and an explicit external-data boundary. This statement is a plan, not a claim of implemented functionality.
+Pass 2 migrates only the proven authentication boundary and low-level downloader behavior into modular production services. Catalogue traversal, qualification filtering, extraction, corpus classification, Sieve logic, deduplication, and historical question-paper corrections remain outside this pass.
 

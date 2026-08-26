@@ -4,7 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 1 provides a deployable Python package, a one-command local FastAPI application, configuration loading, and a safe placeholder interface. It does **not** authenticate with ICPAU, validate real session cookies, access ICPAU, or download files. Authentication and downloader migration are planned for Pass 2.
+Pass 2 provides a deployable Python package, a one-command local FastAPI application, in-memory Cookie-header validation, and a reusable low-level download engine. The engine validates known individual PDF/ZIP responses and uses safe temporary writes, but it is not exposed as an arbitrary-download UI.
+
+The application does **not** yet discover the portal catalogue, plan a CPA collection, filter qualifications, extract archives, classify corpus content, or perform collection runs. Those capabilities are intentionally deferred to Pass 3 and later work.
 
 ## Requirements
 
@@ -34,11 +36,21 @@ icpau-corpus --help
 
 Downloaded corpus data is deliberately external to this Git repository. Select an output directory elsewhere on the machine. The ignore rules are a second line of defence, not permission to store corpus files in the project.
 
+The external layout is:
+
+```text
+<output-root>/
+  corpus/
+  _metadata/
+    runs/
+```
+
+Cookie header values are accepted through the password-style UI field, retained only for the validation request, and never written to configuration, logs, or run ledgers.
+
 ## Development
 
 ```powershell
 pytest
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
-
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).

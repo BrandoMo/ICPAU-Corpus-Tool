@@ -1,13 +1,13 @@
 import logging
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from icpau_corpus.app import app
+from icpau_corpus import app as app_module
+from icpau_corpus.models import AuthenticationResult, AuthenticationStatus
 from icpau_corpus.paths import PROJECT_ROOT
 
 
-client = TestClient(app)
+client = TestClient(app_module.app)
 
 
 def test_home_route_returns_200() -> None:
@@ -17,8 +17,20 @@ def test_home_route_returns_200() -> None:
     assert 'type="password"' in response.text
 
 
-def test_cookie_placeholder_does_not_echo_or_log_cookie(caplog) -> None:
+def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog) -> None:
     secret = "highly-sensitive-cookie-value"
+    submitted = []
+
+    class Service:
+        def validate(self, value):
+            submitted.append(value)
+            return AuthenticationResult(
+                AuthenticationStatus.VALID,
+                http_status=200,
+                message="Authentication successful.",
+            )
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
     before = {
         path.relative_to(PROJECT_ROOT): (path.stat().st_size, path.stat().st_mtime_ns)
         for path in PROJECT_ROOT.rglob("*")
@@ -40,4 +52,29 @@ def test_cookie_placeholder_does_not_echo_or_log_cookie(caplog) -> None:
     assert secret not in response.text
     assert secret not in caplog.text
     assert after == before
-    assert "not implemented" in response.text
+    assert submitted == [secret]
+    assert "VALID" in response.text
+    assert "Authentication successful" in response.text
+
+
+def test_validate_cookie_ui_renders_structured_rejection(monkeypatch) -> None:
+    class Service:
+        def validate(self, value):
+            return AuthenticationResult(
+                AuthenticationStatus.AUTH_FAILED,
+                http_status=403,
+                message="The ICPAU session/cookie was rejected.",
+            )
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
+    secret = "name=actual-secret-123"
+    response = client.post("/validate-cookie", data={"session_cookie": secret})
+    assert response.status_code == 200
+    assert "AUTH_FAILED" in response.text
+    assert secret not in response.text
+
+
+def test_preview_remains_unavailable() -> None:
+    response = client.post("/preview", data={"output_directory": "D:\\external-corpus"})
+    assert response.status_code == 200
+    assert "not implemented until Pass 3" in response.text

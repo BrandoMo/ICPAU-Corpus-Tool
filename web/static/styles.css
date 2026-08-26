@@ -37,6 +37,9 @@ body {
 h1 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.04em; }
 .status { margin: .75rem 0 1.75rem; color: #53645e; line-height: 1.55; }
 .message { margin-bottom: 1.5rem; padding: .9rem 1rem; border-left: 4px solid #c58a20; background: #fff7e7; line-height: 1.45; }
+.message[data-auth-status="VALID"] { border-color: #2a7e5d; background: #eaf7f1; }
+.message[data-auth-status="AUTH_FAILED"],
+.message[data-auth-status="INVALID_FORMAT"] { border-color: #a84040; background: #fff0f0; }
 form { display: grid; gap: .75rem; }
 label { margin-top: .6rem; font-weight: 700; }
 input { width: 100%; padding: .82rem .9rem; border: 1px solid #b9c9c2; border-radius: 8px; font: inherit; }
@@ -47,9 +50,9 @@ button { width: fit-content; padding: .72rem 1rem; border-radius: 8px; font: inh
 .secondary { border: 1px solid #2a6c54; background: #fff; color: #245d49; }
 .primary { margin-top: .4rem; border: 1px solid #1f6048; background: #246d51; color: #fff; }
 button:hover { filter: brightness(.95); }
+button:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .65; }
 
 @media (max-width: 520px) {
   .card { padding: 1.5rem; }
   button { width: 100%; }
 }
-
