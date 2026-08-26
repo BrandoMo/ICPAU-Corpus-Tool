@@ -1,0 +1,6 @@
+# Pass 1 establishes configuration loading only. Detailed production filters
+# and explicit non-CPA exclusions will be defined after evidence-based migration.
+qualification:
+  include:
+    - CPA
+

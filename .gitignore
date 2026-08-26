@@ -1,0 +1,41 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+cookie.txt
+
+# Corpus and acquisition outputs (data belongs outside this repository)
+*.pdf
+*.PDF
+*.zip
+*.ZIP
+*.part
+downloads/
+download/
+corpus/
+corpora/
+output/
+outputs/
+runs/
+run_outputs/
+
+# Local databases and operating-system files
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ICPAU Corpus Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <p class="eyebrow">Local collection workspace</p>
+        <h1>ICPAU Corpus Tool</h1>
+        <p class="status">Pass 1 foundation — authentication and downloading are not yet implemented.</p>
+      </header>
+
+      {% if message %}<div class="message" role="status">{{ message }}</div>{% endif %}
+
+      <form method="post">
+        <label for="session_cookie">ICPAU Session Cookie</label>
+        <input id="session_cookie" name="session_cookie" type="password" autocomplete="off" spellcheck="false">
+        <button class="secondary" formaction="/validate-cookie">Validate Cookie</button>
+
+        <label for="scope">Collection Scope</label>
+        <input id="scope" value="{{ scope }}" readonly>
+
+        <label for="output_directory">Output Directory</label>
+        <input id="output_directory" name="output_directory" type="text" value="{{ output_directory }}" placeholder="C:\\data\\icpau-corpus">
+        <p class="hint">Choose a location outside this Git repository.</p>
+
+        <button class="primary" formaction="/preview">Preview Collection</button>
+      </form>
+    </main>
+  </body>
+</html>
+
