@@ -1,13 +1,21 @@
 import logging
 
+import pytest
 from fastapi.testclient import TestClient
 
 from icpau_corpus import app as app_module
-from icpau_corpus.models import AuthenticationResult, AuthenticationStatus
+from icpau_corpus.models import AuthenticationResult, AuthenticationStatus, CookieHeader
 from icpau_corpus.paths import PROJECT_ROOT
 
 
 client = TestClient(app_module.app)
+
+
+@pytest.fixture(autouse=True)
+def clear_memory_authentication_context():
+    app_module.authentication_context.clear()
+    yield
+    app_module.authentication_context.clear()
 
 
 def test_home_route_returns_200() -> None:
@@ -26,6 +34,7 @@ def test_home_route_returns_200() -> None:
     assert "Live execution: NOT ENABLED" in response.text
     assert "Start Collection — Not Enabled Yet" in response.text
     assert 'disabled aria-disabled="true"' in response.text
+    assert "Run Controlled Live Acceptance" not in response.text
 
 
 def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog) -> None:
@@ -66,6 +75,9 @@ def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog
     assert submitted == [f"icpau_portal_session={secret}"]
     assert "VALID" in response.text
     assert "Authentication successful" in response.text
+    assert "Run Controlled Live Acceptance" in response.text
+    assert "COLLECTION_READY = true" in response.text
+    assert "CPA 5 Business Management &amp; Information Systems.pdf" in response.text
 
 
 def test_validate_cookie_ui_renders_structured_rejection(monkeypatch) -> None:
@@ -153,6 +165,70 @@ def test_validate_cookie_ui_empty_primary_has_simple_message_and_no_service_call
     assert "Enter your ICPAU session cookie." in response.text
     assert "name=value" not in response.text
     assert calls == []
+
+
+def test_controlled_acceptance_requires_valid_memory_context(monkeypatch) -> None:
+    calls = []
+
+    class Service:
+        def run(self, cookie):
+            calls.append(cookie)
+            raise AssertionError("acceptance must not run")
+
+    monkeypatch.setattr(app_module, "live_acceptance_service", Service())
+    response = client.post("/run-live-acceptance")
+    assert response.status_code == 200
+    assert "Validate your ICPAU session cookie" in response.text
+    assert calls == []
+
+
+def test_explicit_controlled_acceptance_click_consumes_cookie_without_echo(monkeypatch) -> None:
+    secret = "memory-only-click-secret"
+    received = []
+
+    class Service:
+        def run(self, cookie):
+            received.append(cookie)
+            return {
+                "live_acceptance": "VALID",
+                "run_id": "LIVE_ACCEPTANCE_TEST",
+                "attempted_sample_count": 2,
+                "inventory_file_count": 2,
+                "resume_transfer_count": 0,
+                "samples": [],
+                "output_root": "D:\\ICPAU_Corpus_Live_Acceptance\\LIVE_ACCEPTANCE_TEST",
+            }
+
+    monkeypatch.setattr(app_module, "live_acceptance_service", Service())
+    app_module.authentication_context.set_valid(CookieHeader(f"icpau_portal_session={secret}", 1))
+    confirmation = app_module.authentication_context.confirmation_token
+    response = client.post("/run-live-acceptance", data={"acceptance_confirmation": confirmation})
+    assert response.status_code == 200
+    assert "LIVE_ACCEPTANCE = VALID" in response.text
+    assert secret not in response.text
+    assert len(received) == 1
+    assert received[0].value.endswith(secret)
+    assert app_module.authentication_context.is_valid is False
+
+
+def test_controlled_acceptance_rejects_missing_confirmation_without_consuming_cookie(monkeypatch) -> None:
+    calls = []
+
+    class Service:
+        def run(self, cookie):
+            calls.append(cookie)
+            raise AssertionError("acceptance must not run without explicit confirmation")
+
+        def preview(self):
+            return {"collection_ready": True, "authorized_count": 2, "maximum_count": 3, "samples": []}
+
+    monkeypatch.setattr(app_module, "live_acceptance_service", Service())
+    app_module.authentication_context.set_valid(CookieHeader("icpau_portal_session=still-memory-only", 1))
+    response = client.post("/run-live-acceptance")
+    assert response.status_code == 200
+    assert "Use the displayed controlled acceptance button" in response.text
+    assert calls == []
+    assert app_module.authentication_context.is_valid is True
 
 
 def test_preview_requires_local_catalogue_but_not_cookie(tmp_path) -> None:

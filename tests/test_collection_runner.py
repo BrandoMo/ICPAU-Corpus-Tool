@@ -274,6 +274,20 @@ def test_missing_previously_completed_file_is_safely_retried(tmp_path) -> None:
     assert len(fake.calls) == 2
 
 
+def test_resume_marks_valid_completed_files_exists_without_second_transfer(tmp_path) -> None:
+    plan = generated_plan(tmp_path, 2)
+    fake = FakeDownloader()
+    runner = CollectionRunner(fake)
+    directory = runner.create_run(plan, tmp_path / "output")
+    completed = runner.execute(directory, COOKIE)
+    assert [item.state for item in completed.items] == ["DOWNLOADED_VALID", "DOWNLOADED_VALID"]
+    calls_before = list(fake.calls)
+    resumed = runner.resume(directory, CookieHeader("session=fresh", 1), plan=plan)
+    assert [item.state for item in resumed.items] == ["EXISTS_VALID", "EXISTS_VALID"]
+    assert [item.last_outcome for item in resumed.items] == ["EXISTS_VALID", "EXISTS_VALID"]
+    assert fake.calls == calls_before
+
+
 def test_downloader_interruption_leaves_current_item_pending_and_state_resumable(tmp_path) -> None:
     plan = generated_plan(tmp_path, 2)
 

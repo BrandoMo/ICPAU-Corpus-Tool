@@ -414,6 +414,11 @@ class CollectionRunner:
                     item.last_outcome = "COMPLETED_FILE_MISSING_OR_INVALID"
                     item.validation_status = validation.status
                     item.sanitized_message = "Previously completed file is missing or invalid; safe retry permitted."
+                else:
+                    item.state = CollectionItemState.EXISTS_VALID.value
+                    item.last_outcome = DownloadOutcome.EXISTS_VALID.value
+                    item.validation_status = validation.status
+                    item.updated_at = _now()
             elif item.last_outcome == DownloadOutcome.AUTH_FAILED.value:
                 item.state = CollectionItemState.PENDING.value
             elif (

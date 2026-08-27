@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from .authentication import AuthenticationService, CookieFormatError, build_ui_cookie_header
 from .catalogue import CatalogueFormatError, load_catalogue
 from .config import load_acquisition_scope
+from .live_acceptance import InMemoryAuthenticationContext, LiveAcceptanceError, LiveAcceptanceService
 from .models import AuthenticationResult, AuthenticationStatus
 from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError
 from .planner import build_collection_plan, write_plan_artifacts
@@ -19,6 +20,8 @@ app = FastAPI(title="ICPAU Corpus Tool", version="0.1.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 authentication_service = AuthenticationService()
+authentication_context = InMemoryAuthenticationContext()
+live_acceptance_service = LiveAcceptanceService()
 
 
 def _page(
@@ -29,8 +32,10 @@ def _page(
     authentication: AuthenticationResult | None = None,
     plan_summary: dict[str, object] | None = None,
     plan_run_directory: str = "",
+    acceptance_result: dict[str, object] | None = None,
 ) -> HTMLResponse:
     scope = load_acquisition_scope()
+    acceptance_plan = live_acceptance_service.preview() if authentication_context.is_valid else None
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -42,6 +47,9 @@ def _page(
             "authentication": authentication,
             "plan_summary": plan_summary,
             "plan_run_directory": plan_run_directory,
+            "acceptance_plan": acceptance_plan,
+            "acceptance_confirmation": authentication_context.confirmation_token,
+            "acceptance_result": acceptance_result,
         },
     )
 
@@ -66,10 +74,39 @@ def validate_cookie(
             additional_cookie_value,
         )
     except CookieFormatError as exc:
+        authentication_context.clear()
         result = AuthenticationResult(AuthenticationStatus.INVALID_FORMAT, message=str(exc))
     else:
         result = authentication_service.validate(cookie.value)
+        if result.status is AuthenticationStatus.VALID:
+            authentication_context.set_valid(cookie)
+        else:
+            authentication_context.clear()
     return _page(request, result.message, output_directory, authentication=result)
+
+
+@app.post("/run-live-acceptance", response_class=HTMLResponse)
+def run_live_acceptance(
+    request: Request,
+    acceptance_confirmation: str = Form(default=""),
+) -> HTMLResponse:
+    cookie = authentication_context.consume(acceptance_confirmation)
+    if cookie is None:
+        if authentication_context.is_valid:
+            return _page(request, "Use the displayed controlled acceptance button to confirm this exact plan.")
+        return _page(request, "Validate your ICPAU session cookie before controlled live acceptance.")
+    try:
+        result = live_acceptance_service.run(cookie)
+    except LiveAcceptanceError as exc:
+        return _page(request, str(exc))
+    except (OSError, ValueError):
+        return _page(request, "Controlled live acceptance stopped safely. Review the external acceptance artifacts.")
+    status = str(result.get("live_acceptance", "INVALID"))
+    return _page(
+        request,
+        f"Controlled live acceptance finished: {status}.",
+        acceptance_result=result,
+    )
 
 
 @app.post("/preview", response_class=HTMLResponse)

@@ -55,6 +55,52 @@
         <button class="secondary" type="button" disabled aria-disabled="true">Start Collection — Not Enabled Yet</button>
       </form>
 
+      {% if acceptance_plan and acceptance_plan.collection_ready %}
+      <section class="plan-results controlled-acceptance" aria-labelledby="acceptance-heading">
+        <p class="readiness ready">COLLECTION_READY = true</p>
+        <h2 id="acceptance-heading">Controlled live acceptance</h2>
+        <p>This is a fixed live acceptance sample, not full collection. The backend hard limit is {{ acceptance_plan.maximum_count }} files.</p>
+        <dl class="metrics">
+          <div><dt>Authorized files</dt><dd>{{ acceptance_plan.authorized_count }}</dd></div>
+          <div><dt>Output</dt><dd>D:\\ICPAU_Corpus_Live_Acceptance\\&lt;RUN_ID&gt;</dd></div>
+        </dl>
+        <ol>
+          {% for sample in acceptance_plan.samples %}
+          <li>
+            <strong>{{ sample.purpose }}</strong><br>
+            <span class="path-identity">{{ sample.portal_path }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+        <form method="post" action="/run-live-acceptance">
+          <input type="hidden" name="acceptance_confirmation" value="{{ acceptance_confirmation }}">
+          <button class="primary" type="submit">Run Controlled Live Acceptance</button>
+        </form>
+        <p class="hint">The request starts only when you click this button. Your validated Cookie remains memory-only and is consumed by this one action.</p>
+      </section>
+      {% endif %}
+
+      {% if acceptance_result %}
+      <section class="plan-results" aria-labelledby="acceptance-result-heading">
+        <h2 id="acceptance-result-heading">Live acceptance result</h2>
+        <p class="readiness {% if acceptance_result.live_acceptance == 'VALID' %}ready{% else %}not-ready{% endif %}">
+          LIVE_ACCEPTANCE = {{ acceptance_result.live_acceptance }}
+        </p>
+        <dl class="metrics">
+          <div><dt>RUN_ID</dt><dd>{{ acceptance_result.run_id }}</dd></div>
+          <div><dt>Attempted files</dt><dd>{{ acceptance_result.attempted_sample_count }}</dd></div>
+          <div><dt>Inventory files</dt><dd>{{ acceptance_result.inventory_file_count }}</dd></div>
+          <div><dt>Resume transfers</dt><dd>{{ acceptance_result.resume_transfer_count }}</dd></div>
+        </dl>
+        <ul>
+          {% for sample in acceptance_result.samples %}
+          <li>{{ sample.portal_path }} — {{ sample.outcome }} — {{ sample.bytes }} bytes — {{ sample.validation }}</li>
+          {% endfor %}
+        </ul>
+        <p class="hint">Report: {{ acceptance_result.output_root }}\\live_acceptance_report.json</p>
+      </section>
+      {% endif %}
+
       {% if plan_summary %}
       <section class="plan-results" aria-labelledby="plan-heading">
         <p class="no-download">NO FILES HAVE BEEN DOWNLOADED</p>

@@ -69,7 +69,7 @@ The planner also retains its normal exclusion, review, and plan-summary artifact
 
 State, queue, failure report, attempt manifest, and summary use temporary-file plus atomic replacement. State is persisted before a job is delegated and after each result.
 
-On resume, successful jobs are checked with the established local file validator. A still-valid file is not delegated again. A missing or invalid previously completed file is returned to PENDING with a discrepancy message, allowing the downloader's normal safe behavior to reacquire it. Eligible transient failures are returned to PENDING within the configured attempt limit. Deterministic invalid-content and zero-byte outcomes remain BLOCKED.
+On resume, successful jobs are checked with the established local file validator. A still-valid file is marked `EXISTS_VALID` and is not delegated again. A missing or invalid previously completed file is returned to PENDING with a discrepancy message, allowing the downloader's normal safe behavior to reacquire it. Eligible transient failures are returned to PENDING within the configured attempt limit. Deterministic invalid-content and zero-byte outcomes remain BLOCKED.
 
 The default policy permits at most two attempts. `NETWORK_ERROR` is retryable; `DOWNLOAD_FAILED` is retryable only for configured transient categories such as `HTTP_ERROR` or `INCOMPLETE_RESPONSE`. Unsafe URLs and local deterministic failures are blocked. The values live under `collection_execution` in `config/acquisition_scope.yaml`; there are no infinite automatic loops.
 
@@ -100,3 +100,13 @@ Resume rejects a supplied plan, current scope configuration, or persisted plan a
 Pass 4B does not add a UI simulation button. Offline behavior is demonstrated through dependency-injected fake services covering success, existing valid files, transient failures, authentication pause, zero-byte responses, invalid content, interruption, restart, and retry. These tests make zero network requests and write only generated files under pytest temporary directories.
 
 ZIP jobs are downloaded/validated only by the existing downloader in a future authorized live workflow. The separate Pass 5 `ArchiveExtractor` and inventory builder can consume a completed run, but are not automatically chained or exposed for live execution. See [ARCHIVE_EXTRACTION.md](ARCHIVE_EXTRACTION.md). Neither service performs document classification, Sieve logic, curriculum inference, or historical correction.
+
+## Pass 6B controlled live acceptance
+
+The web application exposes a separate **Run Controlled Live Acceptance** action only after the normal authentication service returns `VALID`. The validated Cookie header is held in a one-shot in-memory context, consumed by the explicit click, and never rendered, logged, or persisted.
+
+This action is not general collection execution. Its immutable backend plan contains two locally evidenced, known-small CPA PDFs and enforces a hard maximum of three physical downloads. One selected portal path contains an ampersand and must normalize to one `%26` escape, never raw `&` or `%2526`. No ZIP is selected because the local evidence already supports the required two-PDF sample.
+
+Acceptance output is limited to `D:\ICPAU_Corpus_Live_Acceptance\<RUN_ID>`. The action uses the production planner, URL normalizer, downloader, atomic file validation, collection runner, resume path, manifests, and inventory builder. It stops on the first sample failure without substituting another URL. After a successful first pass, production resume must mark both files `EXISTS_VALID` without another downloader call. The external `live_acceptance_report.json` is labelled `LIVE ACCEPTANCE SAMPLE` and records the bounded results and secret audit without storing the Cookie.
+
+The separate **Start Collection — Not Enabled Yet** control remains disabled. Controlled acceptance does not enable or execute full collection.
