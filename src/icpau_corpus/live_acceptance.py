@@ -25,10 +25,21 @@ from .url_encoding import normalize_url
 
 MAX_LIVE_ACCEPTANCE_DOWNLOADS = 3
 DEFAULT_ACCEPTANCE_OUTPUT = Path(r"D:\ICPAU_Corpus_Live_Acceptance")
-DEFAULT_REFERENCE_WORKSPACES = (
-    Path(r"D:\PROJECT_FILES\SMART_BANK\ICPAU_RAG_Prep"),
-    Path(r"D:\PROJECT_FILES\SMART_BANK\ICPAU_All_Downloads"),
-)
+
+
+def _discover_reference_workspaces() -> tuple[Path, ...]:
+    sibling_root = Path(__file__).resolve().parents[2].parent
+    protected_names = {"icpau_rag_prep", "icpau_all_downloads"}
+    try:
+        return tuple(
+            path for path in sibling_root.iterdir()
+            if path.is_dir() and path.name.casefold() in protected_names
+        ) if sibling_root.is_dir() else ()
+    except OSError:
+        return ()
+
+
+DEFAULT_REFERENCE_WORKSPACES = _discover_reference_workspaces()
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +91,7 @@ class LiveAcceptanceError(RuntimeError):
 
 
 class InMemoryAuthenticationContext:
-    """Holds one validated Cookie header until one explicit acceptance click."""
+    """Holds a validated Cookie header only in the running application process."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -106,6 +117,10 @@ class InMemoryAuthenticationContext:
     def confirmation_token(self) -> str:
         with self._lock:
             return self._confirmation_token if self._cookie is not None else ""
+
+    def current(self) -> CookieHeader | None:
+        with self._lock:
+            return self._cookie
 
     def consume(self, confirmation_token: str) -> CookieHeader | None:
         with self._lock:

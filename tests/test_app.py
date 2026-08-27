@@ -1,4 +1,6 @@
 import logging
+import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,6 +8,7 @@ from fastapi.testclient import TestClient
 from icpau_corpus import app as app_module
 from icpau_corpus.models import AuthenticationResult, AuthenticationStatus, CookieHeader
 from icpau_corpus.paths import PROJECT_ROOT
+from icpau_corpus.production_workflow import ProductionCollectionWorkflow
 
 
 client = TestClient(app_module.app)
@@ -13,9 +16,12 @@ client = TestClient(app_module.app)
 
 @pytest.fixture(autouse=True)
 def clear_memory_authentication_context():
+    original_workflow = app_module.collection_workflow
+    app_module.collection_workflow = ProductionCollectionWorkflow()
     app_module.authentication_context.clear()
     yield
     app_module.authentication_context.clear()
+    app_module.collection_workflow = original_workflow
 
 
 def test_home_route_returns_200() -> None:
@@ -28,11 +34,8 @@ def test_home_route_returns_200() -> None:
     assert "+ Add another cookie" in response.text
     assert "ICPAU Cookie Header" not in response.text
     assert "name=value" not in response.text
-    assert "Planning: READY" in response.text
-    assert "Download orchestration: IMPLEMENTED" in response.text
-    assert "Archive extraction: IMPLEMENTED" in response.text
-    assert "Live execution: NOT ENABLED" in response.text
-    assert "Start Collection — Not Enabled Yet" in response.text
+    assert "Authenticate, preview the evidence-based plan" in response.text
+    assert "Start Collection" in response.text
     assert 'disabled aria-disabled="true"' in response.text
     assert "Run Controlled Live Acceptance" not in response.text
 
@@ -245,5 +248,79 @@ def test_preview_requires_local_catalogue_but_not_cookie(tmp_path) -> None:
     assert "Review</dt><dd>1" in response.text
     assert "Unique URLs to download</dt><dd>4" in response.text
     assert "COLLECTION NOT READY" in response.text
-    assert "Start Collection — Not Enabled Yet" in response.text
+    assert "Start Collection" in response.text
     assert 'disabled aria-disabled="true"' in response.text
+
+
+def ready_catalogue(tmp_path):
+    source = tmp_path / "ready-catalogue.json"
+    source.write_text(json.dumps([{
+        "text": "Students",
+        "nodes": [{"text": "PAST PAPERS", "nodes": [{"text": "CPA", "nodes": [
+            {"text": "CPA Paper 1.pdf", "href": "https://icpauportal.com/generated/paper-1.pdf"},
+            {"text": "CPA Paper 2.pdf", "href": "https://icpauportal.com/generated/paper-2.pdf"},
+        ]}]}],
+    }]), encoding="utf-8")
+    return source
+
+
+def button_tag(response_text, action):
+    match = re.search(rf'<button[^>]+formaction="{re.escape(action)}"[^>]*>', response_text)
+    assert match is not None
+    return match.group(0)
+
+
+def test_start_enabled_only_after_valid_auth_and_ready_preview(monkeypatch, tmp_path) -> None:
+    class Service:
+        def validate(self, value):
+            return AuthenticationResult(AuthenticationStatus.VALID, message="Authentication successful.")
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
+    catalogue = ready_catalogue(tmp_path)
+    output = tmp_path / "external"
+    unauthenticated = client.post(
+        "/preview",
+        data={"output_directory": str(output), "catalogue_file": str(catalogue)},
+    )
+    assert "disabled" in button_tag(unauthenticated.text, "/prepare-start")
+    authenticated = client.post(
+        "/validate-cookie",
+        data={
+            "session_cookie_value": "ui-secret",
+            "output_directory": str(output),
+            "catalogue_file": str(catalogue),
+        },
+    )
+    assert "disabled" not in button_tag(authenticated.text, "/prepare-start")
+
+
+def test_start_confirmation_is_separate_and_does_not_execute(monkeypatch, tmp_path) -> None:
+    class AuthService:
+        def validate(self, value):
+            return AuthenticationResult(AuthenticationStatus.VALID, message="Authentication successful.")
+
+    monkeypatch.setattr(app_module, "authentication_service", AuthService())
+    catalogue = ready_catalogue(tmp_path)
+    output = tmp_path / "external"
+    client.post("/validate-cookie", data={"session_cookie_value": "secret"})
+    preview = client.post("/preview", data={"output_directory": str(output), "catalogue_file": str(catalogue)})
+    token = re.search(r'formaction="/prepare-start" name="start_token" value="([^"]+)"', preview.text).group(1)
+    confirmation = client.post("/prepare-start", data={"start_token": token})
+    assert "Confirm collection start" in confirmation.text
+    assert "Start 2-file collection" in confirmation.text
+    assert not list(output.rglob("collection_state.json"))
+
+
+def test_invalid_repository_output_keeps_start_disabled(tmp_path) -> None:
+    response = client.post(
+        "/preview",
+        data={"output_directory": str(PROJECT_ROOT / "unsafe-output"), "catalogue_file": str(ready_catalogue(tmp_path))},
+    )
+    assert "outside this repository and protected workspaces" in response.text
+    assert "disabled" in button_tag(response.text, "/prepare-start")
+
+
+def test_progress_endpoint_is_responsive_without_run() -> None:
+    response = client.get("/api/collection-progress")
+    assert response.status_code == 200
+    assert response.json() == {"available": False, "active": False, "phase": "DOWNLOAD"}

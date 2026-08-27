@@ -402,6 +402,7 @@ class CollectionRunner:
         *,
         plan: CollectionPlan | None = None,
         max_items: int | None = None,
+        should_pause: Callable[[], bool] | None = None,
     ) -> CollectionRun:
         run = self.load_run(run_directory)
         self._assert_compatible(Path(run_directory), run, plan)
@@ -421,6 +422,10 @@ class CollectionRunner:
                     item.updated_at = _now()
             elif item.last_outcome == DownloadOutcome.AUTH_FAILED.value:
                 item.state = CollectionItemState.PENDING.value
+            elif item.state == CollectionItemState.RUNNING.value:
+                item.state = CollectionItemState.PENDING.value
+                item.last_outcome = "INTERRUPTED_BEFORE_RESULT"
+                item.sanitized_message = "The prior process ended before a result was recorded; safe resume permitted."
             elif (
                 item.state == CollectionItemState.FAILED.value
                 and item.last_outcome in run.retry_policy.retryable_outcomes
@@ -428,7 +433,13 @@ class CollectionRunner:
                 and item.attempt_count < run.retry_policy.max_attempts
             ):
                 item.state = CollectionItemState.PENDING.value
-        return self.execute(Path(run_directory), cookie, run=run, max_items=max_items)
+        return self.execute(
+            Path(run_directory),
+            cookie,
+            run=run,
+            max_items=max_items,
+            should_pause=should_pause,
+        )
 
     def execute(
         self,
@@ -437,6 +448,7 @@ class CollectionRunner:
         *,
         run: CollectionRun | None = None,
         max_items: int | None = None,
+        should_pause: Callable[[], bool] | None = None,
     ) -> CollectionRun:
         directory = Path(run_directory)
         active = run or self.load_run(directory)
@@ -446,6 +458,9 @@ class CollectionRunner:
         for item in active.items:
             if item.state != CollectionItemState.PENDING.value:
                 continue
+            if should_pause is not None and should_pause():
+                active.state = CollectionRunState.PAUSED.value
+                break
             if max_items is not None and processed >= max_items:
                 active.state = CollectionRunState.PAUSED.value
                 break
@@ -535,6 +550,10 @@ class CollectionRunner:
     @staticmethod
     def _sanitize(value: str, cookie: CookieHeader) -> str:
         cleaned = value.replace(cookie.value, "<redacted>") if cookie.value else value
+        for pair in cookie.value.split(";"):
+            _, separator, secret = pair.strip().partition("=")
+            if separator and secret:
+                cleaned = cleaned.replace(secret, "<redacted>")
         return re.sub(r"[\x00-\x1f\x7f]+", " ", cleaned).strip()[:500]
 
     def _apply_result(self, item: CollectionItem, result: DownloadResult, cookie: CookieHeader) -> None:

@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 5 adds safe, resumable offline extraction of plan-eligible ZIPs and complete physical-file inventory/reporting. It preserves original archives, applies member-level CPA scope, recurses through nested archives with lineage, rejects unsafe paths, enforces configurable resource limits, and inventories downloaded plus extracted files. All extraction tests use generated archives and temporary directories.
+Pass 7 wires the established authentication, catalogue parser, scope classifier, planner, secure downloader, resumable `CollectionRunner`, archive extractor, and complete-inventory builder into the normal local web application. The UI can preview, explicitly confirm, start, monitor, pause, stop safely, discover, and resume collection runs. One local worker thread keeps long downloads out of the FastAPI request thread; no external task queue or cloud service is used.
 
-The application does **not** fetch a catalogue, crawl ICPAU, download source files, process real archives, interpret document contents, or expose live collection runs. The extraction and orchestration services are callable pipeline boundaries but are not wired to a live UI action. The Start Collection action remains explicitly disabled. `COLLECTION_READY` is true only when a successfully parsed plan contains no `REVIEW` records; it does not itself authorize execution.
+The acquisition workflow is operational, but the future question-bank interface is not implemented. `COLLECTION_READY` still means only that planning has zero `REVIEW` records. Start also requires valid in-memory authentication, a writable external output root, an explicit preview, no active execution, and a second confirmation.
 
 ## Requirements
 
@@ -58,9 +58,23 @@ The external layout is:
     runs/
 ```
 
-Cookie header values are accepted through the password-style UI field, retained only for the validation request, and never written to configuration, logs, or run ledgers.
+Cookie header values are accepted through the password-style UI field and retained only in the running application process for validation and collection requests. They are never written to configuration, logs, HTML responses, URLs, manifests, summaries, or run ledgers. Restarting the application therefore requires Cookie validation again.
 
-## Offline collection preview
+## Normal collection workflow
+
+1. Install and start `icpau-corpus`.
+2. Enter only the ICPAU session Cookie value and select **Validate Cookie**.
+3. Enter the local historical catalogue JSON path and a writable output root outside the repository and protected reference workspaces.
+4. Select **Preview Collection** and review catalogue, INCLUDE, EXCLUDE, REVIEW, distinct-download, collision, extension, and category counts.
+5. When authentication is `VALID`, `COLLECTION_READY` is true, REVIEW is zero, and no run is active, select **Start Collection**.
+6. Review the planned download count, output root, CPA scope, REVIEW count, and resume policy. Select the explicit `Start <count>-file collection` confirmation.
+7. Monitor the DOWNLOAD, EXTRACTION, INVENTORY, and COMPLETE phases. Pause or Stop settles the current file and leaves the same RUN_ID resumable; neither control deletes files or manifests.
+8. If the portal session expires, validate a new Cookie and select **Resume**. Existing valid files are revalidated and not transferred again.
+9. After an application restart, enter the output root, select **Find Existing Runs**, choose the incomplete run, validate a Cookie, and resume it.
+
+The UI displays the local output and report paths. It deliberately does not expose an arbitrary filesystem-browsing endpoint.
+
+## Collection preview
 
 Preview does not require a Cookie. Provide:
 
@@ -78,15 +92,19 @@ The preview writes:
   plan_summary.json
 ```
 
-No PDF, ZIP, or other source document is downloaded. Future authorized collection runs write queue, state, download-manifest, failure, extraction-manifest, complete-inventory, and complete-report artifacts beneath `<output-root>/_metadata/runs/<RUN_ID>/`; original and extracted physical files remain beneath `<output-root>/corpus/`. Live collection is not enabled in the current UI.
+No PDF, ZIP, or other source document is downloaded during preview. A confirmed collection writes queue, state, download-manifest, failure, extraction-manifest, complete-inventory, and complete-report artifacts beneath `<output-root>/_metadata/runs/<RUN_ID>/`; original and extracted physical files remain beneath `<output-root>/corpus/`.
 
-## Offline orchestration development
+## Collection execution and recovery
 
-`CollectionRunner` requires dependency injection and has no default live downloader. Its generated-fixture tests cover unique queue construction, path collisions, atomic state, interruption/resume, transient retry, authentication pause, secret redaction, and immutable plan/config snapshots. See [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md).
+The web orchestration layer injects the established production `download_file` implementation into `CollectionRunner`; automated tests inject fakes instead. A single guarded background thread dispatches one item at a time through the runner. Progress is polled from a local JSON endpoint and remains persisted in the normal run artifacts. Cooperative pause is checked before each new item, so an in-flight atomic download settles safely before state becomes `PAUSED`.
+
+Existing JSON state is the run-history store. Resume keeps the same RUN_ID, revalidates completed files, recovers an item left `RUNNING` by process termination, and retries only where the configured runner policy permits. See [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md).
 
 ## Offline archive extraction and inventory
 
-`ArchiveExtractor` accepts only plan-eligible completed ZIP sources for one run. It keeps source ZIPs unchanged, filters members using the established qualification rules, writes collision-safe derived paths, records a full extraction manifest, and resumes without rewriting valid outputs. `build_complete_inventory` reconciles downloaded sources and extracted members while keeping catalogue-reference, planned-download, and complete-physical-file totals distinct. Neither service performs network access or runs automatically from the UI. See [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md).
+After a successful download stage, `ArchiveExtractor` accepts only plan-eligible completed ZIP sources from that run. It keeps source ZIPs unchanged, filters members using the established qualification rules, writes collision-safe derived paths, records a full extraction manifest, and resumes without rewriting valid outputs. `build_complete_inventory` then reconciles downloaded sources and extracted members.
+
+Final reporting deliberately distinguishes catalogue references, included references, unique planned portal downloads, downloaded source files, extracted target members, and complete physical collection files. These counts are not interchangeable. See [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md).
 
 ## Development
 

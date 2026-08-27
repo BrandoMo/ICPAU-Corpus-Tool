@@ -9,9 +9,9 @@
   <body>
     <main class="card">
       <header>
-        <p class="eyebrow">Local collection workspace</p>
+        <p class="eyebrow">Local CPA collection</p>
         <h1>ICPAU Corpus Tool</h1>
-        <p class="status">Planning: READY · Download orchestration: IMPLEMENTED · Archive extraction: IMPLEMENTED · Live execution: NOT ENABLED</p>
+        <p class="status">Authenticate, preview the evidence-based plan, then run or resume collection into a local external folder.</p>
       </header>
 
       {% if message %}
@@ -21,6 +21,8 @@
         </div>
       {% endif %}
 
+      <section aria-labelledby="authentication-heading">
+      <h2 id="authentication-heading">1. Authentication</h2>
       <form method="post">
         <fieldset class="cookie-fieldset">
           <legend>ICPAU Session Cookie</legend>
@@ -40,6 +42,8 @@
         </fieldset>
         <button class="secondary" formaction="/validate-cookie">Validate Cookie</button>
 
+        <h2>2. Collection</h2>
+
         <label for="scope">Collection Scope</label>
         <input id="scope" value="{{ scope }}" readonly>
 
@@ -51,10 +55,97 @@
         <input id="output_directory" name="output_directory" type="text" value="{{ output_directory }}" placeholder="C:\\data\\icpau-corpus">
         <p class="hint">Choose a location outside this Git repository.</p>
 
-        <button class="primary" formaction="/preview">Preview Collection</button>
-        <button class="secondary" type="button" disabled aria-disabled="true">Start Collection — Not Enabled Yet</button>
+        <div class="button-row">
+          <button class="primary" formaction="/preview">Preview Collection</button>
+          <button class="secondary" formaction="/collection-history">Find Existing Runs</button>
+          <button class="primary" formaction="/prepare-start" name="start_token" value="{{ prepared.start_token|default('') }}" {% if not prepared.start_enabled %}disabled aria-disabled="true"{% endif %}>Start Collection</button>
+        </div>
       </form>
+      </section>
 
+      {% if start_confirmation %}
+      <section class="confirmation" aria-labelledby="confirmation-heading">
+        <h2 id="confirmation-heading">Confirm collection start</h2>
+        <p>This operation will create local files and use network bandwidth.</p>
+        <dl class="metrics">
+          <div><dt>Planned downloads</dt><dd>{{ start_confirmation.planned_download_count }}</dd></div>
+          <div><dt>Review rows</dt><dd>{{ start_confirmation.review_count }}</dd></div>
+          <div><dt>Scope</dt><dd>{{ start_confirmation.scope }}</dd></div>
+        </dl>
+        <p><strong>Output root:</strong> <span class="path-identity">{{ start_confirmation.output_root }}</span></p>
+        <p>{{ start_confirmation.resume_policy }}</p>
+        <form method="post" action="/start-collection">
+          <input type="hidden" name="collection_confirmation" value="{{ start_confirmation.confirmation_token }}">
+          <button class="primary" type="submit">Start {{ start_confirmation.planned_download_count }}-file collection</button>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if run_history %}
+      <section class="plan-results" aria-labelledby="history-heading">
+        <h2 id="history-heading">Existing collection runs</h2>
+        <div class="history-list">
+        {% for run in run_history %}
+          <form method="post" action="/select-run" class="history-row">
+            <input type="hidden" name="output_directory" value="{{ output_directory }}">
+            <input type="hidden" name="run_id" value="{{ run.run_id }}">
+            <span><strong>{{ run.run_id }}</strong><br>{{ run.state }} · {{ run.completed }}/{{ run.planned }} · {{ run.created_at }}</span>
+            <button class="secondary" type="submit">Select Run</button>
+          </form>
+        {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if progress.available %}
+      <section class="plan-results" id="collection-progress" data-progress-url="/api/collection-progress" aria-labelledby="progress-heading">
+        <h2 id="progress-heading">3. Collection Progress</h2>
+        {% if progress.authentication_required %}<p class="auth-required">Session expired — enter a new ICPAU Cookie to continue.</p>{% endif %}
+        <p class="readiness {% if progress.run_state == 'COMPLETED' %}ready{% elif progress.run_state in ['PAUSED_AUTH_REQUIRED', 'COMPLETED_WITH_FAILURES'] %}not-ready{% endif %}" id="progress-state">{{ progress.phase }} · {{ progress.run_state }}</p>
+        <dl class="metrics">
+          <div><dt>RUN_ID</dt><dd id="progress-run-id" class="small-value">{{ progress.run_id }}</dd></div>
+          <div><dt>Completed / planned</dt><dd id="progress-completed">{{ progress.completed }} / {{ progress.planned }}</dd></div>
+          <div><dt>Downloaded valid</dt><dd id="progress-downloaded">{{ progress.downloaded_valid }}</dd></div>
+          <div><dt>Exists valid</dt><dd id="progress-exists">{{ progress.exists_valid }}</dd></div>
+          <div><dt>Failed</dt><dd id="progress-failed">{{ progress.failed }}</dd></div>
+          <div><dt>Blocked</dt><dd id="progress-blocked">{{ progress.blocked }}</dd></div>
+          <div><dt>Pending</dt><dd id="progress-pending">{{ progress.pending }}</dd></div>
+          <div><dt>Bytes acquired</dt><dd id="progress-bytes">{{ progress.bytes_downloaded }}</dd></div>
+        </dl>
+        <p><strong>Current / latest:</strong> <span id="progress-current">{{ progress.current_item or 'Waiting' }}</span></p>
+        <p class="hint">Started: <span id="progress-started">{{ progress.started_at }}</span> · Updated: <span id="progress-updated">{{ progress.updated_at }}</span></p>
+        <div class="button-row">
+          <form method="post" action="/pause-collection"><input type="hidden" name="control_token" value="{{ progress.control_token }}"><button class="secondary" {% if not progress.can_pause %}disabled{% endif %}>Pause</button></form>
+          <form method="post" action="/stop-collection"><input type="hidden" name="control_token" value="{{ progress.control_token }}"><button class="secondary danger" {% if not progress.can_pause %}disabled{% endif %}>Stop Collection</button></form>
+          <form method="post" action="/resume-collection"><input type="hidden" name="control_token" value="{{ progress.control_token }}"><button class="primary" {% if not progress.can_resume or not authenticated %}disabled{% endif %}>Resume</button></form>
+        </div>
+        <p class="hint">Pause and Stop both settle the current file, retain all artifacts, and leave the same RUN_ID resumable.</p>
+        <div id="recent-failures">
+          {% if progress.recent_failures %}<h3>Recent failures</h3><ul>{% for failure in progress.recent_failures %}<li>{{ failure.filename }} — {{ failure.outcome }} / {{ failure.category }} — {{ failure.message }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        {% if progress.inventory %}
+        <h2>4. Collection Summary</h2>
+        <dl class="metrics">
+          <div><dt>Catalogue references</dt><dd>{{ progress.catalogue_references }}</dd></div>
+          <div><dt>Included references</dt><dd>{{ progress.included_references }}</dd></div>
+          <div><dt>Unique portal downloads</dt><dd>{{ progress.unique_planned_downloads }}</dd></div>
+          <div><dt>Downloaded source files</dt><dd>{{ progress.inventory.downloaded_source_files }}</dd></div>
+          <div><dt>Archives processed</dt><dd>{{ progress.inventory.archives_processed }}</dd></div>
+          <div><dt>Target members extracted</dt><dd>{{ progress.inventory.target_members_extracted }}</dd></div>
+          <div><dt>Non-target members skipped</dt><dd>{{ progress.inventory.non_target_members_skipped }}</dd></div>
+          <div><dt>Review members</dt><dd>{{ progress.inventory.review_members }}</dd></div>
+          <div><dt>Complete physical files</dt><dd>{{ progress.inventory.complete_physical_collection_files }}</dd></div>
+          <div><dt>Complete bytes</dt><dd>{{ progress.inventory.complete_bytes }}</dd></div>
+        </dl>
+        <p><strong>Output:</strong> <span class="path-identity">{{ progress.output_root }}</span></p>
+        <p class="hint">Inventory: {{ progress.complete_inventory }}<br>Report: {{ progress.complete_report }}</p>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <details class="advanced">
+      <summary>Advanced / Diagnostics</summary>
       {% if acceptance_plan and acceptance_plan.collection_ready %}
       <section class="plan-results controlled-acceptance" aria-labelledby="acceptance-heading">
         <p class="readiness ready">COLLECTION_READY = true</p>
@@ -79,6 +170,7 @@
         <p class="hint">The request starts only when you click this button. Your validated Cookie remains memory-only and is consumed by this one action.</p>
       </section>
       {% endif %}
+      </details>
 
       {% if acceptance_result %}
       <section class="plan-results" aria-labelledby="acceptance-result-heading">
@@ -117,6 +209,7 @@
           <div><dt>Duplicate references</dt><dd>{{ plan_summary.duplicate_catalogue_references }}</dd></div>
           <div><dt>Duplicate archive content</dt><dd>{{ plan_summary.duplicate_archive_content_references }}</dd></div>
           <div><dt>Distinct planned sources</dt><dd>{{ plan_summary.estimated_distinct_source_downloads }}</dd></div>
+          <div><dt>Destination collisions resolved</dt><dd>{{ prepared.queue_summary.destination_collisions|default(0) }}</dd></div>
         </dl>
         <div class="breakdowns">
           <div>
@@ -132,6 +225,14 @@
             {% if plan_summary.archive_decisions %}
             <ul>{% for label, count in plan_summary.archive_decisions.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
             {% else %}<p class="hint">No archive evidence decisions in this catalogue.</p>{% endif %}
+          </div>
+          <div>
+            <h3>Planned extensions</h3>
+            <ul>{% for label, count in prepared.queue_summary.jobs_by_extension.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Planned categories</h3>
+            <ul>{% for label, count in prepared.queue_summary.jobs_by_material_category.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
           </div>
         </div>
         <p class="hint">Plan artifacts: {{ plan_run_directory }}</p>

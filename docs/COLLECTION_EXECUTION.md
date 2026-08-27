@@ -97,9 +97,9 @@ Resume rejects a supplied plan, current scope configuration, or persisted plan a
 
 `CollectionRunner.progress()` returns completed/total, current item, downloaded/existing/failure/pending counts, and run state for UI/service consumers. Templates do not parse ledger files.
 
-Pass 4B does not add a UI simulation button. Offline behavior is demonstrated through dependency-injected fake services covering success, existing valid files, transient failures, authentication pause, zero-byte responses, invalid content, interruption, restart, and retry. These tests make zero network requests and write only generated files under pytest temporary directories.
+Pass 4B originally tested orchestration only through dependency-injected fake services. Pass 7 retains those offline tests and adds the normal UI orchestration described below. Automated tests continue to make zero network requests and write only generated files under pytest temporary directories.
 
-ZIP jobs are downloaded/validated only by the existing downloader in a future authorized live workflow. The separate Pass 5 `ArchiveExtractor` and inventory builder can consume a completed run, but are not automatically chained or exposed for live execution. See [ARCHIVE_EXTRACTION.md](ARCHIVE_EXTRACTION.md). Neither service performs document classification, Sieve logic, curriculum inference, or historical correction.
+ZIP jobs continue to use the established downloader and validator. After a successful production download stage, the Pass 7 worker delegates only the run's completed eligible ZIP sources to the separate Pass 5 `ArchiveExtractor`, followed by the established inventory builder. See [ARCHIVE_EXTRACTION.md](ARCHIVE_EXTRACTION.md). Neither service performs document classification, Sieve logic, curriculum inference, or historical correction.
 
 ## Pass 6B controlled live acceptance
 
@@ -109,4 +109,43 @@ This action is not general collection execution. Its immutable backend plan cont
 
 Acceptance output is limited to `D:\ICPAU_Corpus_Live_Acceptance\<RUN_ID>`. The action uses the production planner, URL normalizer, downloader, atomic file validation, collection runner, resume path, manifests, and inventory builder. It stops on the first sample failure without substituting another URL. After a successful first pass, production resume must mark both files `EXISTS_VALID` without another downloader call. The external `live_acceptance_report.json` is labelled `LIVE ACCEPTANCE SAMPLE` and records the bounded results and secret audit without storing the Cookie.
 
-The separate **Start Collection — Not Enabled Yet** control remains disabled. Controlled acceptance does not enable or execute full collection.
+At the Pass 6B acceptance baseline, the separate **Start Collection — Not Enabled Yet** control remained disabled and controlled acceptance did not enable or execute full collection. Pass 7 retains controlled acceptance under **Advanced / Diagnostics** while enabling a distinct normal **Start Collection** workflow.
+
+## Pass 7 production workflow
+
+### Start gates and confirmation
+
+Preview stores an in-process prepared plan and writes the usual external plan artifacts. **Start Collection** is enabled only when all of these conditions are true:
+
+- the Cookie authentication context is currently `VALID`;
+- the prepared plan has `COLLECTION_READY = true` and zero REVIEW records;
+- the output root passed repository/reference-workspace safety checks;
+- a write-and-fsync probe proved the output root writable;
+- no collection worker is active in this application instance.
+
+The first Start action does not execute. It displays the exact planned physical-download count, output root, CPA scope, REVIEW count, and resume policy. A short-lived token bound to the prepared plan protects the second `Start <count>-file collection` confirmation. The token is invalidated when run creation begins. The same lock that owns the worker prevents double-start from refreshes, double-clicks, or another browser tab.
+
+### Background execution and progress
+
+One daemon worker thread per application instance calls the existing `CollectionRunner`. FastAPI request threads return immediately after safe run creation. No Redis, Celery, external queue, database, or cloud service is involved. Persistent truth remains `collection_state.json`, the queue, manifests, and reports.
+
+The local progress endpoint reports RUN_ID, phase, run state, planned/completed counts, downloaded-valid, exists-valid, failed, blocked, pending, acquired bytes, current/latest item, start/update times, recent sanitized failures, output paths, and final inventory counts. Lightweight browser JavaScript polls it every two seconds.
+
+### Pause, stop, and resume
+
+The runner accepts a cooperative pause callback checked before dispatching each new item. Pause or Stop therefore lets the current downloader call complete its normal atomic `.part` validation/promotion, then persists `PAUSED`. Stop is deliberately a resumable stop: it does not delete documents, manifests, the output root, or the RUN_ID.
+
+Resume loads the same persisted run. Valid completed files become `EXISTS_VALID` without a downloader call. A queue item left `RUNNING` by process termination is reset to PENDING with an interruption marker and can safely run again. Eligible transient failures follow the existing retry policy. `PAUSED_AUTH_REQUIRED` retains all progress; after the user validates a replacement Cookie, Resume continues the same RUN_ID.
+
+### Restart history and pipeline phases
+
+**Find Existing Runs** reads `<output-root>/_metadata/runs/*/collection_state.json` directly and shows basic RUN_ID, state, time, and completed/planned counts. Selecting a compatible incomplete run creates only a new in-memory control token; no database or copied state is introduced.
+
+The successful pipeline phases are:
+
+1. `DOWNLOAD` — `CollectionRunner` and production downloader.
+2. `EXTRACTION` — `ArchiveExtractor` over completed included ZIPs only.
+3. `INVENTORY` — `build_complete_inventory`.
+4. `COMPLETE` — final local summaries and artifact paths available to the UI.
+
+Final reporting keeps catalogue references, included references, unique planned downloads, downloaded source files, target members extracted, and complete physical files as separate measures. The UI does not claim that any one of these is another.

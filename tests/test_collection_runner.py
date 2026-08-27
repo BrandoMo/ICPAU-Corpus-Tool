@@ -288,6 +288,33 @@ def test_resume_marks_valid_completed_files_exists_without_second_transfer(tmp_p
     assert fake.calls == calls_before
 
 
+def test_cooperative_pause_stops_before_dispatching_next_item(tmp_path) -> None:
+    plan = generated_plan(tmp_path, 3)
+    fake = FakeDownloader()
+    runner = CollectionRunner(fake)
+    directory = runner.create_run(plan, tmp_path / "output")
+    paused = runner.execute(directory, COOKIE, should_pause=lambda: len(fake.calls) >= 1)
+    assert paused.state == CollectionRunState.PAUSED.value
+    assert len(fake.calls) == 1
+    assert [item.state for item in paused.items] == ["DOWNLOADED_VALID", "PENDING", "PENDING"]
+
+
+def test_process_restart_recovers_item_persisted_as_running(tmp_path) -> None:
+    plan = generated_plan(tmp_path, 1)
+    fake = FakeDownloader()
+    runner = CollectionRunner(fake)
+    directory = runner.create_run(plan, tmp_path / "output")
+    state_path = directory / "collection_state.json"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    state["state"] = "RUNNING"
+    state["items"][0]["state"] = "RUNNING"
+    state["current_queue_item_id"] = state["items"][0]["queue_item_id"]
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    resumed = CollectionRunner(fake).resume(directory, CookieHeader("session=restart", 1), plan=plan)
+    assert resumed.state == CollectionRunState.COMPLETED.value
+    assert len(fake.calls) == 1
+
+
 def test_downloader_interruption_leaves_current_item_pending_and_state_resumable(tmp_path) -> None:
     plan = generated_plan(tmp_path, 2)
 

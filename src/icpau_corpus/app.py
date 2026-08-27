@@ -14,6 +14,7 @@ from .live_acceptance import InMemoryAuthenticationContext, LiveAcceptanceError,
 from .models import AuthenticationResult, AuthenticationStatus
 from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError
 from .planner import build_collection_plan, write_plan_artifacts
+from .production_workflow import ProductionCollectionWorkflow, WorkflowError
 
 
 app = FastAPI(title="ICPAU Corpus Tool", version="0.1.0")
@@ -22,6 +23,7 @@ templates = Jinja2Templates(directory=TEMPLATES_DIR)
 authentication_service = AuthenticationService()
 authentication_context = InMemoryAuthenticationContext()
 live_acceptance_service = LiveAcceptanceService()
+collection_workflow = ProductionCollectionWorkflow()
 
 
 def _page(
@@ -33,9 +35,18 @@ def _page(
     plan_summary: dict[str, object] | None = None,
     plan_run_directory: str = "",
     acceptance_result: dict[str, object] | None = None,
+    start_confirmation: dict[str, object] | None = None,
+    run_history: list[dict[str, object]] | None = None,
 ) -> HTMLResponse:
     scope = load_acquisition_scope()
-    acceptance_plan = live_acceptance_service.preview() if authentication_context.is_valid else None
+    authenticated = authentication_context.is_valid
+    prepared = collection_workflow.prepared_view(authenticated=authenticated)
+    progress = collection_workflow.progress()
+    if plan_summary is None and prepared.get("available"):
+        plan_summary = prepared.get("summary")  # type: ignore[assignment]
+        plan_run_directory = str(prepared.get("plan_run_directory", ""))
+        output_directory = output_directory or str(prepared.get("output_root", ""))
+    acceptance_plan = live_acceptance_service.preview() if authenticated else None
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -45,8 +56,13 @@ def _page(
             "output_directory": output_directory,
             "catalogue_file": catalogue_file,
             "authentication": authentication,
+            "authenticated": authenticated,
             "plan_summary": plan_summary,
             "plan_run_directory": plan_run_directory,
+            "prepared": prepared,
+            "start_confirmation": start_confirmation,
+            "progress": progress,
+            "run_history": run_history or [],
             "acceptance_plan": acceptance_plan,
             "acceptance_confirmation": authentication_context.confirmation_token,
             "acceptance_result": acceptance_result,
@@ -66,6 +82,7 @@ def validate_cookie(
     additional_cookie_name: list[str] = Form(default=[]),
     additional_cookie_value: list[str] = Form(default=[]),
     output_directory: str = Form(default=""),
+    catalogue_file: str = Form(default=""),
 ) -> HTMLResponse:
     try:
         cookie = build_ui_cookie_header(
@@ -82,7 +99,7 @@ def validate_cookie(
             authentication_context.set_valid(cookie)
         else:
             authentication_context.clear()
-    return _page(request, result.message, output_directory, authentication=result)
+    return _page(request, result.message, output_directory, catalogue_file, authentication=result)
 
 
 @app.post("/run-live-acceptance", response_class=HTMLResponse)
@@ -133,13 +150,16 @@ def preview_collection(
         catalogue = load_catalogue(Path(catalogue_file))
         plan = build_collection_plan(catalogue)
         artifacts = write_plan_artifacts(plan, Path(output_directory))
+        collection_workflow.prepare(plan, Path(output_directory), artifacts.run_directory)
     except UnsafeOutputRootError:
         return _page(
             request,
-            "Choose an output directory outside this repository. No preview was run.",
+            "Choose a writable output directory outside this repository and protected workspaces.",
             output_directory,
             catalogue_file,
         )
+    except WorkflowError as exc:
+        return _page(request, str(exc), output_directory, catalogue_file)
     except (OSError, CatalogueFormatError, ValueError):
         return _page(
             request,
@@ -149,9 +169,101 @@ def preview_collection(
         )
     return _page(
         request,
-        "Offline collection plan created. NO FILES HAVE BEEN DOWNLOADED.",
+        "Offline collection plan created. Review it before starting collection.",
         output_directory,
         catalogue_file,
         plan_summary=plan.summary(),
         plan_run_directory=str(artifacts.run_directory),
     )
+
+
+@app.post("/prepare-start", response_class=HTMLResponse)
+def prepare_start(request: Request, start_token: str = Form(default="")) -> HTMLResponse:
+    try:
+        confirmation = collection_workflow.request_confirmation(
+            start_token,
+            authenticated=authentication_context.is_valid,
+        )
+    except WorkflowError as exc:
+        return _page(request, str(exc))
+    except (OSError, ValueError):
+        return _page(request, "Collection could not start safely. Re-run Preview Collection and check the output directory.")
+    return _page(request, "Review and explicitly confirm the collection below.", start_confirmation=confirmation)
+
+
+@app.post("/start-collection", response_class=HTMLResponse)
+def start_collection(
+    request: Request,
+    collection_confirmation: str = Form(default=""),
+) -> HTMLResponse:
+    cookie = authentication_context.current()
+    if cookie is None:
+        return _page(request, "Validate your ICPAU session cookie before starting collection.")
+    try:
+        run_directory = collection_workflow.start(collection_confirmation, cookie)
+    except WorkflowError as exc:
+        return _page(request, str(exc))
+    except (OSError, ValueError):
+        return _page(request, "Collection could not start safely. Re-run Preview Collection and check the output directory.")
+    return _page(request, f"Collection started in the background. Run artifacts: {run_directory}")
+
+
+@app.post("/pause-collection", response_class=HTMLResponse)
+def pause_collection(request: Request, control_token: str = Form(default="")) -> HTMLResponse:
+    try:
+        collection_workflow.request_pause(control_token)
+    except WorkflowError as exc:
+        return _page(request, str(exc))
+    return _page(request, "Pause requested. The current file will finish safely before dispatch stops.")
+
+
+@app.post("/stop-collection", response_class=HTMLResponse)
+def stop_collection(request: Request, control_token: str = Form(default="")) -> HTMLResponse:
+    try:
+        collection_workflow.request_pause(control_token, stop=True)
+    except WorkflowError as exc:
+        return _page(request, str(exc))
+    return _page(request, "Stop requested. Existing files and manifests are retained; the run remains resumable.")
+
+
+@app.post("/resume-collection", response_class=HTMLResponse)
+def resume_collection(request: Request, control_token: str = Form(default="")) -> HTMLResponse:
+    cookie = authentication_context.current()
+    if cookie is None:
+        return _page(request, "Enter and validate a current ICPAU session cookie before resuming.")
+    try:
+        collection_workflow.resume(control_token, cookie)
+    except WorkflowError as exc:
+        return _page(request, str(exc))
+    except (OSError, ValueError):
+        return _page(request, "The selected run could not be resumed safely.")
+    return _page(request, "Collection resume started in the background with the same RUN_ID.")
+
+
+@app.post("/collection-history", response_class=HTMLResponse)
+def collection_history(request: Request, output_directory: str = Form(default="")) -> HTMLResponse:
+    if not output_directory.strip():
+        return _page(request, "Enter an external output directory to find existing runs.")
+    try:
+        history = collection_workflow.discover(Path(output_directory))
+    except (UnsafeOutputRootError, WorkflowError, OSError):
+        return _page(request, "The collection history directory is unsafe or unreadable.", output_directory)
+    return _page(request, f"Found {len(history)} collection run(s).", output_directory, run_history=history)
+
+
+@app.post("/select-run", response_class=HTMLResponse)
+def select_run(
+    request: Request,
+    output_directory: str = Form(default=""),
+    run_id: str = Form(default=""),
+) -> HTMLResponse:
+    try:
+        collection_workflow.select_run(Path(output_directory), run_id)
+    except (UnsafeOutputRootError, WorkflowError, OSError, ValueError):
+        return _page(request, "The selected run is unavailable or incompatible.", output_directory)
+    return _page(request, f"Selected resumable run {run_id}.", output_directory)
+
+
+@app.get("/api/collection-progress")
+def collection_progress() -> dict[str, object]:
+    return collection_workflow.progress()
