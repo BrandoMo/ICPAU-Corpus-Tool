@@ -60,6 +60,15 @@ collection_execution:
     - INCOMPLETE_RESPONSE
   auth_failure_action: pause_auth_required
 
+archive_extraction:
+  recursive_enabled: true
+  maximum_nested_depth: 3
+  maximum_extracted_bytes: 104857600
+  maximum_member_count: 10000
+  maximum_compression_ratio: 200
+  member_scope_behaviour: qualification_path_and_anchored_label
+  unknown_member_action: REVIEW
+
 categories:
   include:
     question_papers:

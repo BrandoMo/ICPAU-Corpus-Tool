@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 4B adds a resumable collection-orchestration service over the established downloader API. It builds INCLUDE-only physical queues, preserves duplicate provenance, plans collision-safe Windows destinations, persists atomic state and attempt manifests, applies bounded retry/auth-pause policy, and exposes structured progress. All Pass 4B execution tests use generated catalogues, fake downloader responses, and temporary directories.
+Pass 5 adds safe, resumable offline extraction of plan-eligible ZIPs and complete physical-file inventory/reporting. It preserves original archives, applies member-level CPA scope, recurses through nested archives with lineage, rejects unsafe paths, enforces configurable resource limits, and inventories downloaded plus extracted files. All extraction tests use generated archives and temporary directories.
 
-The application does **not** fetch a catalogue, crawl ICPAU, download source files, extract archives, interpret document contents, or expose live collection runs. The Start Collection action remains explicitly disabled. `COLLECTION_READY` is true only when a successfully parsed plan contains no `REVIEW` records; it does not itself authorize execution.
+The application does **not** fetch a catalogue, crawl ICPAU, download source files, process real archives, interpret document contents, or expose live collection runs. The extraction and orchestration services are callable pipeline boundaries but are not wired to a live UI action. The Start Collection action remains explicitly disabled. `COLLECTION_READY` is true only when a successfully parsed plan contains no `REVIEW` records; it does not itself authorize execution.
 
 ## Requirements
 
@@ -71,10 +71,14 @@ No PDF, ZIP, or other source document is downloaded.
 
 `CollectionRunner` requires dependency injection and has no default live downloader. Its generated-fixture tests cover unique queue construction, path collisions, atomic state, interruption/resume, transient retry, authentication pause, secret redaction, and immutable plan/config snapshots. See [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md).
 
+## Offline archive extraction and inventory
+
+`ArchiveExtractor` accepts only plan-eligible completed ZIP sources for one run. It keeps source ZIPs unchanged, filters members using the established qualification rules, writes collision-safe derived paths, records a full extraction manifest, and resumes without rewriting valid outputs. `build_complete_inventory` reconciles downloaded sources and extracted members while keeping catalogue-reference, planned-download, and complete-physical-file totals distinct. Neither service performs network access or runs automatically from the UI. See [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md).
+
 ## Development
 
 ```powershell
 pytest
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).

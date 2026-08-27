@@ -42,6 +42,16 @@ def load_acquisition_scope(path: Path | None = None) -> dict[str, Any]:
         raise ValueError("Collection execution must define a finite maximum attempt count.")
     if execution["max_attempts"] < 1 or execution.get("auth_failure_action") != "pause_auth_required":
         raise ValueError("Collection execution retry/auth policy is invalid.")
+    extraction = data.get("archive_extraction")
+    if not isinstance(extraction, dict) or extraction.get("recursive_enabled") is not True:
+        raise ValueError("Archive extraction must explicitly configure recursion.")
+    if extraction.get("unknown_member_action") != "REVIEW":
+        raise ValueError("Unknown archive members must require review.")
+    if extraction.get("member_scope_behaviour") != "qualification_path_and_anchored_label":
+        raise ValueError("Archive member scope must use qualification paths and anchored labels.")
+    for key in ("maximum_nested_depth", "maximum_extracted_bytes", "maximum_member_count", "maximum_compression_ratio"):
+        if not isinstance(extraction.get(key), int) or extraction[key] < 1:
+            raise ValueError(f"Archive extraction {key} must be a positive integer.")
     unknown = data.get("unknown")
     if not isinstance(unknown, dict) or unknown.get("action") != "review":
         raise ValueError("Unknown acquisition scope must require review.")

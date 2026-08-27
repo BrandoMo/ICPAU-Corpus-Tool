@@ -11,7 +11,7 @@
       <header>
         <p class="eyebrow">Local collection workspace</p>
         <h1>ICPAU Corpus Tool</h1>
-        <p class="status">Pass 4B offline orchestration — resumable execution machinery is tested with local fakes only. Live collection is not enabled.</p>
+        <p class="status">Planning: READY · Download orchestration: IMPLEMENTED · Archive extraction: IMPLEMENTED · Live execution: NOT ENABLED</p>
       </header>
 
       {% if message %}
@@ -32,7 +32,7 @@
 
         <label for="catalogue_file">Local Catalogue JSON</label>
         <input id="catalogue_file" name="catalogue_file" type="text" value="{{ catalogue_file }}" placeholder="C:\\data\\dir_tree.json">
-        <p class="hint">Planning reads this local file only. A Cookie is not required.</p>
+        <p class="hint">Planning reads this local file only. A Cookie is not required. Offline extraction services are not started by this page.</p>
 
         <label for="output_directory">Output Directory</label>
         <input id="output_directory" name="output_directory" type="text" value="{{ output_directory }}" placeholder="C:\\data\\icpau-corpus">

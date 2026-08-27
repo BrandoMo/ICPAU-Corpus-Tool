@@ -198,7 +198,7 @@ def _atomic_csv(path: Path, fields: tuple[str, ...], rows: list[dict[str, Any]])
     _replace_with_retry(temporary, path)
 
 
-def _safe_component(component: str) -> str:
+def safe_windows_component(component: str) -> str:
     cleaned = _INVALID_WINDOWS.sub("_", component).rstrip(" .")
     if not cleaned:
         cleaned = "_"
@@ -212,7 +212,7 @@ def safe_portal_relative_path(portal_path: str) -> str:
     components = [part for part in PurePosixPath(portal_path.replace("\\", "/")).parts if part not in {"", ".", "..", "/"}]
     if not components:
         raise ValueError("Portal path has no safe components.")
-    return PurePosixPath("corpus", *(_safe_component(part) for part in components)).as_posix()
+    return PurePosixPath("corpus", *(safe_windows_component(part) for part in components)).as_posix()
 
 
 def _with_collision_suffix(relative_path: str, identity: str) -> str:

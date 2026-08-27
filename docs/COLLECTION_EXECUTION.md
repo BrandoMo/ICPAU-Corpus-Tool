@@ -99,4 +99,4 @@ Resume rejects a supplied plan, current scope configuration, or persisted plan a
 
 Pass 4B does not add a UI simulation button. Offline behavior is demonstrated through dependency-injected fake services covering success, existing valid files, transient failures, authentication pause, zero-byte responses, invalid content, interruption, restart, and retry. These tests make zero network requests and write only generated files under pytest temporary directories.
 
-ZIP jobs are downloaded/validated only by the existing downloader in a future authorized live workflow. Pass 4B performs no extraction, document classification, Sieve logic, curriculum inference, or historical correction.
+ZIP jobs are downloaded/validated only by the existing downloader in a future authorized live workflow. The separate Pass 5 `ArchiveExtractor` and inventory builder can consume a completed run, but are not automatically chained or exposed for live execution. See [ARCHIVE_EXTRACTION.md](ARCHIVE_EXTRACTION.md). Neither service performs document classification, Sieve logic, curriculum inference, or historical correction.

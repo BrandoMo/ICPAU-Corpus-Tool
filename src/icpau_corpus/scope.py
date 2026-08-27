@@ -85,6 +85,30 @@ class ScopeClassifier:
             else load_non_document_image_evidence(DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE)
         )
 
+    def qualification_from_member_path(self, member_path: str, *, inherited: str = "") -> str:
+        """Apply the same exact/anchored qualification evidence to an archive member path."""
+        components = [component for component in re.split(r"[/\\]+", member_path) if component]
+        qualification = ""
+        for component in components[:-1]:
+            normalized = _label(component)
+            if normalized in self.include_labels:
+                qualification = self.include_labels[normalized]
+                continue
+            if normalized in self.exclude_labels:
+                qualification = self.exclude_labels[normalized]
+        if qualification:
+            return qualification
+        if components:
+            normalized = _label(components[-1])
+            if normalized in self.include_labels:
+                return self.include_labels[normalized]
+            if normalized in self.exclude_labels:
+                return self.exclude_labels[normalized]
+            match = self.filename_qualification.match(components[-1].strip())
+            if match:
+                return self.filename_aliases[_label(match.group("label"))]
+        return inherited
+
     def classify(self, record: CatalogueRecord) -> ScopeDecision:
         hierarchy = tuple(_label(component) for component in record.directory_hierarchy)
         branch = hierarchy[1] if len(hierarchy) >= 2 and hierarchy[0] == "students" else ""

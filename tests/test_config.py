@@ -13,3 +13,5 @@ def test_configuration_loads_cpa_scope() -> None:
     assert scope["collection_execution"]["max_attempts"] == 2
     assert scope["collection_execution"]["auth_failure_action"] == "pause_auth_required"
     assert "HTTP_ERROR" in scope["collection_execution"]["retryable_error_categories"]
+    assert scope["archive_extraction"]["recursive_enabled"] is True
+    assert scope["archive_extraction"]["unknown_member_action"] == "REVIEW"

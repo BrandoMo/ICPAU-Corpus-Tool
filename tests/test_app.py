@@ -15,6 +15,12 @@ def test_home_route_returns_200() -> None:
     assert response.status_code == 200
     assert "ICPAU Corpus Tool" in response.text
     assert 'type="password"' in response.text
+    assert "Planning: READY" in response.text
+    assert "Download orchestration: IMPLEMENTED" in response.text
+    assert "Archive extraction: IMPLEMENTED" in response.text
+    assert "Live execution: NOT ENABLED" in response.text
+    assert "Start Collection — Not Enabled Yet" in response.text
+    assert 'disabled aria-disabled="true"' in response.text
 
 
 def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog) -> None:
