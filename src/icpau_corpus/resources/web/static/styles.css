@@ -41,6 +41,13 @@ h1 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.04em; }
 .message[data-auth-status="AUTH_FAILED"],
 .message[data-auth-status="INVALID_FORMAT"] { border-color: #a84040; background: #fff0f0; }
 form { display: grid; gap: .75rem; }
+fieldset { min-width: 0; }
+.cookie-fieldset { display: grid; gap: .75rem; margin: .6rem 0 0; padding: 0; border: 0; }
+.cookie-fieldset legend { margin-bottom: .1rem; font-weight: 700; }
+.additional-cookie-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: .75rem; align-items: end; padding: .9rem; border: 1px solid #d3dfda; border-radius: 8px; background: #f8faf9; }
+.additional-cookie-row label { display: grid; gap: .4rem; margin: 0; }
+.add-cookie { margin-top: .1rem; }
+.remove-cookie { margin-bottom: .05rem; }
 label { margin-top: .6rem; font-weight: 700; }
 input { width: 100%; padding: .82rem .9rem; border: 1px solid #b9c9c2; border-radius: 8px; font: inherit; }
 input:focus { outline: 3px solid rgba(42, 126, 93, .18); border-color: #2a7e5d; }
@@ -68,5 +75,6 @@ button:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .65; }
 @media (max-width: 520px) {
   .card { padding: 1.5rem; }
   button { width: 100%; }
+  .additional-cookie-row { grid-template-columns: 1fr; }
   .metrics, .breakdowns { grid-template-columns: 1fr; }
 }

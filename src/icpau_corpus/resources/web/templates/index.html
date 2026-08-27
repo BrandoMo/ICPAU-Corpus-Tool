@@ -22,9 +22,22 @@
       {% endif %}
 
       <form method="post">
-        <label for="session_cookie">ICPAU Cookie Header</label>
-        <input id="session_cookie" name="session_cookie" type="password" autocomplete="off" spellcheck="false">
-        <p class="hint">Use name=value or multiple name=value pairs separated by semicolons. The value stays in memory.</p>
+        <fieldset class="cookie-fieldset">
+          <legend>ICPAU Session Cookie</legend>
+          <label for="session_cookie_value">Cookie value</label>
+          <input id="session_cookie_value" name="session_cookie_value" type="password" autocomplete="off" spellcheck="false">
+          <p class="hint">Paste the session cookie value. It stays in memory and is never saved.</p>
+
+          <div id="additional-cookie-rows"></div>
+          <button class="secondary add-cookie" id="add-cookie" type="button">+ Add another cookie</button>
+          <template id="additional-cookie-template">
+            <div class="additional-cookie-row">
+              <label>Cookie name<input name="additional_cookie_name" type="text" autocomplete="off" spellcheck="false"></label>
+              <label>Cookie value<input name="additional_cookie_value" type="password" autocomplete="off" spellcheck="false"></label>
+              <button class="secondary remove-cookie" type="button">Remove</button>
+            </div>
+          </template>
+        </fieldset>
         <button class="secondary" formaction="/validate-cookie">Validate Cookie</button>
 
         <label for="scope">Collection Scope</label>
@@ -79,5 +92,6 @@
       </section>
       {% endif %}
     </main>
+    <script src="{{ url_for('static', path='/cookies.js') }}"></script>
   </body>
 </html>

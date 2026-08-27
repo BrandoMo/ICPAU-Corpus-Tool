@@ -37,6 +37,7 @@ icpau_corpus = [
     "resources/evidence/*.csv",
     "resources/web/templates/*.html",
     "resources/web/static/*.css",
+    "resources/web/static/*.js",
 ]
 
 [tool.pytest.ini_options]

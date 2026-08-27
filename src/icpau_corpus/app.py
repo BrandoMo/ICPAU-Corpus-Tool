@@ -7,10 +7,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .authentication import AuthenticationService
+from .authentication import AuthenticationService, CookieFormatError, build_ui_cookie_header
 from .catalogue import CatalogueFormatError, load_catalogue
 from .config import load_acquisition_scope
-from .models import AuthenticationResult
+from .models import AuthenticationResult, AuthenticationStatus
 from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError
 from .planner import build_collection_plan, write_plan_artifacts
 
@@ -54,10 +54,21 @@ def home(request: Request) -> HTMLResponse:
 @app.post("/validate-cookie", response_class=HTMLResponse)
 def validate_cookie(
     request: Request,
-    session_cookie: str = Form(default=""),
+    session_cookie_value: str = Form(default=""),
+    additional_cookie_name: list[str] = Form(default=[]),
+    additional_cookie_value: list[str] = Form(default=[]),
     output_directory: str = Form(default=""),
 ) -> HTMLResponse:
-    result = authentication_service.validate(session_cookie)
+    try:
+        cookie = build_ui_cookie_header(
+            session_cookie_value,
+            additional_cookie_name,
+            additional_cookie_value,
+        )
+    except CookieFormatError as exc:
+        result = AuthenticationResult(AuthenticationStatus.INVALID_FORMAT, message=str(exc))
+    else:
+        result = authentication_service.validate(cookie.value)
     return _page(request, result.message, output_directory, authentication=result)
 
 

@@ -20,6 +20,7 @@ def test_runtime_resources_are_package_local_and_synchronized() -> None:
         (PROJECT_ROOT / "reports" / "non_document_image_evidence.csv", DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE),
         (PROJECT_ROOT / "web" / "templates" / "index.html", TEMPLATES_DIR / "index.html"),
         (PROJECT_ROOT / "web" / "static" / "styles.css", STATIC_DIR / "styles.css"),
+        (PROJECT_ROOT / "web" / "static" / "cookies.js", STATIC_DIR / "cookies.js"),
     )
     for repository_copy, packaged_copy in pairs:
         assert repository_copy.read_bytes() == packaged_copy.read_bytes()

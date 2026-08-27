@@ -15,6 +15,11 @@ def test_home_route_returns_200() -> None:
     assert response.status_code == 200
     assert "ICPAU Corpus Tool" in response.text
     assert 'type="password"' in response.text
+    assert "ICPAU Session Cookie" in response.text
+    assert "Cookie value" in response.text
+    assert "+ Add another cookie" in response.text
+    assert "ICPAU Cookie Header" not in response.text
+    assert "name=value" not in response.text
     assert "Planning: READY" in response.text
     assert "Download orchestration: IMPLEMENTED" in response.text
     assert "Archive extraction: IMPLEMENTED" in response.text
@@ -46,7 +51,7 @@ def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog
     with caplog.at_level(logging.DEBUG):
         response = client.post(
             "/validate-cookie",
-            data={"session_cookie": secret, "output_directory": "D:\\external-corpus"},
+            data={"session_cookie_value": secret, "output_directory": "D:\\external-corpus"},
         )
     after = {
         path.relative_to(PROJECT_ROOT): (path.stat().st_size, path.stat().st_mtime_ns)
@@ -58,7 +63,7 @@ def test_validate_cookie_ui_uses_service_without_echo_or_log(monkeypatch, caplog
     assert secret not in response.text
     assert secret not in caplog.text
     assert after == before
-    assert submitted == [secret]
+    assert submitted == [f"icpau_portal_session={secret}"]
     assert "VALID" in response.text
     assert "Authentication successful" in response.text
 
@@ -73,11 +78,81 @@ def test_validate_cookie_ui_renders_structured_rejection(monkeypatch) -> None:
             )
 
     monkeypatch.setattr(app_module, "authentication_service", Service())
-    secret = "name=actual-secret-123"
-    response = client.post("/validate-cookie", data={"session_cookie": secret})
+    secret = "actual-secret-123"
+    response = client.post("/validate-cookie", data={"session_cookie_value": secret})
     assert response.status_code == 200
     assert "AUTH_FAILED" in response.text
     assert secret not in response.text
+
+
+def test_validate_cookie_ui_supports_additional_named_cookie_without_echo(monkeypatch) -> None:
+    primary = "primary-secret"
+    additional = "additional-secret"
+    submitted = []
+
+    class Service:
+        def validate(self, value):
+            submitted.append(value)
+            return AuthenticationResult(AuthenticationStatus.VALID, message="Authentication successful.")
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
+    response = client.post(
+        "/validate-cookie",
+        data={
+            "session_cookie_value": primary,
+            "additional_cookie_name": "route",
+            "additional_cookie_value": additional,
+        },
+    )
+    assert response.status_code == 200
+    assert submitted == [f"icpau_portal_session={primary}; route={additional}"]
+    assert primary not in response.text
+    assert additional not in response.text
+
+
+def test_validate_cookie_ui_rejects_incomplete_additional_row_before_service(monkeypatch) -> None:
+    calls = []
+
+    class Service:
+        def validate(self, value):
+            calls.append(value)
+            raise AssertionError("authentication service must not be called")
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
+    secret = "must-not-echo"
+    additional_secret = "additional-must-not-echo"
+    response = client.post(
+        "/validate-cookie",
+        data={
+            "session_cookie_value": secret,
+            "additional_cookie_name": "",
+            "additional_cookie_value": additional_secret,
+        },
+    )
+    assert response.status_code == 200
+    assert "INVALID_FORMAT" in response.text
+    assert "Enter both the cookie name and value." in response.text
+    assert "name=value" not in response.text
+    assert secret not in response.text
+    assert additional_secret not in response.text
+    assert calls == []
+
+
+def test_validate_cookie_ui_empty_primary_has_simple_message_and_no_service_call(monkeypatch) -> None:
+    calls = []
+
+    class Service:
+        def validate(self, value):
+            calls.append(value)
+            raise AssertionError("authentication service must not be called")
+
+    monkeypatch.setattr(app_module, "authentication_service", Service())
+    response = client.post("/validate-cookie", data={"session_cookie_value": ""})
+    assert response.status_code == 200
+    assert "INVALID_FORMAT" in response.text
+    assert "Enter your ICPAU session cookie." in response.text
+    assert "name=value" not in response.text
+    assert calls == []
 
 
 def test_preview_requires_local_catalogue_but_not_cookie(tmp_path) -> None:

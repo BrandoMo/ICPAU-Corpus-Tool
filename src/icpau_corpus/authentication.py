@@ -21,6 +21,7 @@ from .url_encoding import (
 
 AUTH_CHECK_URL = "https://icpauportal.com/online/downloads"
 USER_AGENT = "ICPAU-Corpus-Tool/0.2 (+local application)"
+PRIMARY_SESSION_COOKIE_NAME = "icpau_portal_session"
 COOKIE_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 LOGIN_TERMS = (
     b"type=\"password\"",
@@ -62,6 +63,34 @@ def parse_cookie_header(raw_cookie: str) -> CookieHeader:
         normalized_pairs.append(f"{name}={value}")
 
     return CookieHeader(value="; ".join(normalized_pairs), pair_count=len(normalized_pairs))
+
+
+def build_ui_cookie_header(
+    primary_value: str,
+    additional_names: Iterable[str] = (),
+    additional_values: Iterable[str] = (),
+) -> CookieHeader:
+    """Compose the simple web form into the legacy internal Cookie header model."""
+    if not isinstance(primary_value, str) or not primary_value.strip():
+        raise CookieFormatError("Enter your ICPAU session cookie.")
+
+    names = list(additional_names)
+    values = list(additional_values)
+    if len(names) != len(values):
+        raise CookieFormatError("Enter both the cookie name and value.")
+
+    pairs = [(PRIMARY_SESSION_COOKIE_NAME, primary_value.strip())]
+    for name, value in zip(names, values, strict=True):
+        if not name.strip() or not value.strip():
+            raise CookieFormatError("Enter both the cookie name and value.")
+        pairs.append((name.strip(), value.strip()))
+
+    try:
+        return parse_cookie_header("; ".join(f"{name}={value}" for name, value in pairs))
+    except CookieFormatError as exc:
+        if len(pairs) == 1:
+            raise CookieFormatError("Enter a valid ICPAU session cookie.") from exc
+        raise CookieFormatError("Enter valid cookie names and values.") from exc
 
 
 def response_looks_like_login(content: bytes, final_url: str) -> bool:
