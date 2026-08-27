@@ -1,0 +1,337 @@
+{
+  "schema_version": "1.0.0",
+  "registry_date": "2026-08-23",
+  "registry_scope": "ICPAU CPA(U) question-paper identity resolution",
+  "human_reference": "ICPAU_CPAU_syllabus_levels_and_papers_reference.md",
+  "qualification": {
+    "qualification_code": "CPAU",
+    "qualification_name": "Certified Public Accountants of Uganda",
+    "awarding_body_code": "ICPAU",
+    "awarding_body_name": "Institute of Certified Public Accountants of Uganda"
+  },
+  "naming_policy": {
+    "template": "ICPAU_CPAU_QP_{exam_year}_{sitting_code}_SYL{syllabus_edition}_L{level_number}_P{paper_number_2d}_{paper_slug}.pdf",
+    "destination_template": "CPAU/syllabus_{syllabus_edition}/level_{level_number}/P{paper_number_2d}_{paper_slug}/{exam_year}/{sitting_code}/{canonical_filename}",
+    "apply_stage": "post_download_verification",
+    "canonicalize_only_when_identity_status": [
+      "VERIFIED"
+    ],
+    "preserve_raw_download": true,
+    "preserve_source_filename": true,
+    "preserve_source_path": true,
+    "preserve_sha256": true,
+    "paper_number_width": 2,
+    "extension": ".pdf",
+    "collision_policy": {
+      "same_canonical_name_same_sha256": "record_duplicate_provenance_without_overwrite",
+      "same_canonical_name_different_sha256": "send_to_review_as_variant_or_conflict"
+    }
+  },
+  "identity_statuses": [
+    "VERIFIED",
+    "PROVISIONAL",
+    "UNRESOLVED",
+    "CONFLICT",
+    "AMBIGUOUS"
+  ],
+  "source_priority": [
+    "individual_paper_heading",
+    "edition_structure_chart",
+    "edition_contents",
+    "first_page_examination_header",
+    "source_filename",
+    "internal_dependency_chart"
+  ],
+  "syllabus_editions": [
+    {
+      "syllabus_edition": "2012",
+      "document_label": "June 2012 Detailed Syllabus",
+      "document_date": "2012-06",
+      "effective_from": null,
+      "working_year_from": 2012,
+      "working_year_to": 2015,
+      "application_status": "PROVISIONAL_START_VERIFIED_SUCCESSOR_BOUNDARY",
+      "paper_count": 16,
+      "physical_source_sha256": [
+        "60af559fc22db0faeab0214c6f9c6f5764912f000c26455acf801e64c03d9f61"
+      ],
+      "notes": "The document establishes the June 2012 paper structure. The exact first examination diet remains unresolved. Do not assign this edition to pre-2012 papers without additional evidence."
+    },
+    {
+      "syllabus_edition": "2016",
+      "document_label": "2016 Examination Syllabus",
+      "document_date": "2016",
+      "effective_from": "2016",
+      "working_year_from": 2016,
+      "working_year_to": 2022,
+      "application_status": "VERIFIED",
+      "paper_count": 18,
+      "physical_source_sha256": [
+        "1c50decefe040392c7a628d600f8d87f165d2bae3019da8fe9147706d9af73c1",
+        "aa93ccce1187f45589aa3eb20d0731728cbb5ae40fd08cc7532986fcff3e3dc1"
+      ],
+      "notes": "Two physical PDF variants represent one logical syllabus edition. Revised CPA syllabi were examined starting in 2016 and were superseded by the syllabus effective 1 January 2023."
+    },
+    {
+      "syllabus_edition": "2023",
+      "document_label": "CPA(U) Examination Syllabus 2023",
+      "document_date": "2022-11",
+      "effective_from": "2023-01-01",
+      "working_year_from": 2023,
+      "working_year_to": 2027,
+      "planned_successor_effective_year": 2028,
+      "application_status": "VERIFIED_START_PLANNED_SUCCESSOR",
+      "paper_count": 18,
+      "physical_source_sha256": [
+        "6dd5e9c4df4cf44db5e80f4180d94f458b52b9b9ad67c5f96eaee56a048a1929"
+      ],
+      "notes": "Issued November 2022 and effective 1 January 2023. The May/June 2023 diet was the first examination set under the new syllabus."
+    }
+  ],
+  "level_versions": [
+    {
+      "syllabus_edition": "2012",
+      "level_number": 1,
+      "level_roman": "I",
+      "source_level_labels": ["LEVEL 1"],
+      "source_level_name": null,
+      "source_level_code": null,
+      "normalized_level_name": null,
+      "normalized_level_code": null,
+      "paper_number_from": 1,
+      "paper_number_to": 7
+    },
+    {
+      "syllabus_edition": "2012",
+      "level_number": 2,
+      "level_roman": "II",
+      "source_level_labels": ["LEVEL 2"],
+      "source_level_name": null,
+      "source_level_code": null,
+      "normalized_level_name": null,
+      "normalized_level_code": null,
+      "paper_number_from": 8,
+      "paper_number_to": 12
+    },
+    {
+      "syllabus_edition": "2012",
+      "level_number": 3,
+      "level_roman": "III",
+      "source_level_labels": ["LEVEL 3"],
+      "source_level_name": null,
+      "source_level_code": null,
+      "normalized_level_name": null,
+      "normalized_level_code": null,
+      "paper_number_from": 13,
+      "paper_number_to": 15
+    },
+    {
+      "syllabus_edition": "2012",
+      "level_number": 4,
+      "level_roman": "IV",
+      "source_level_labels": ["LEVEL 4"],
+      "source_level_name": null,
+      "source_level_code": null,
+      "normalized_level_name": null,
+      "normalized_level_code": null,
+      "paper_number_from": 16,
+      "paper_number_to": 16
+    },
+    {
+      "syllabus_edition": "2016",
+      "level_number": 1,
+      "level_roman": "I",
+      "source_level_labels": ["LEVEL I", "LEVEL 1"],
+      "source_level_name": "Test of Competence",
+      "source_level_code": null,
+      "normalized_level_name": "Test of Competence",
+      "normalized_level_code": "TC",
+      "paper_number_from": 1,
+      "paper_number_to": 7
+    },
+    {
+      "syllabus_edition": "2016",
+      "level_number": 2,
+      "level_roman": "II",
+      "source_level_labels": ["LEVEL II", "LEVEL 2"],
+      "source_level_name": "Test of Technical Skills",
+      "source_level_code": null,
+      "normalized_level_name": "Test of Technical Skills",
+      "normalized_level_code": "TTS",
+      "paper_number_from": 8,
+      "paper_number_to": 12
+    },
+    {
+      "syllabus_edition": "2016",
+      "level_number": 3,
+      "level_roman": "III",
+      "source_level_labels": ["LEVEL III", "LEVEL 3"],
+      "source_level_name": "Test of Professional Skills",
+      "source_level_code": null,
+      "normalized_level_name": "Test of Professional Skills",
+      "normalized_level_code": "TPS",
+      "paper_number_from": 13,
+      "paper_number_to": 17
+    },
+    {
+      "syllabus_edition": "2016",
+      "level_number": 4,
+      "level_roman": "IV",
+      "source_level_labels": ["LEVEL IV", "LEVEL 4"],
+      "source_level_name": "Test of Professional Expertise",
+      "source_level_code": null,
+      "normalized_level_name": "Test of Professional Expertise",
+      "normalized_level_code": "TPE",
+      "paper_number_from": 18,
+      "paper_number_to": 18
+    },
+    {
+      "syllabus_edition": "2023",
+      "level_number": 1,
+      "level_roman": "I",
+      "source_level_labels": ["LEVEL I", "1"],
+      "source_level_name": "Test of Competence",
+      "source_level_code": "TC",
+      "normalized_level_name": "Test of Competence",
+      "normalized_level_code": "TC",
+      "paper_number_from": 1,
+      "paper_number_to": 6
+    },
+    {
+      "syllabus_edition": "2023",
+      "level_number": 2,
+      "level_roman": "II",
+      "source_level_labels": ["LEVEL II", "2"],
+      "source_level_name": "Test of Technical Skills",
+      "source_level_code": "TTS",
+      "normalized_level_name": "Test of Technical Skills",
+      "normalized_level_code": "TTS",
+      "paper_number_from": 7,
+      "paper_number_to": 11
+    },
+    {
+      "syllabus_edition": "2023",
+      "level_number": 3,
+      "level_roman": "III",
+      "source_level_labels": ["LEVEL III", "3"],
+      "source_level_name": "Test of Professional Skills",
+      "source_level_code": "TPS",
+      "normalized_level_name": "Test of Professional Skills",
+      "normalized_level_code": "TPS",
+      "paper_number_from": 12,
+      "paper_number_to": 17
+    },
+    {
+      "syllabus_edition": "2023",
+      "level_number": 4,
+      "level_roman": "IV",
+      "source_level_labels": ["LEVEL IV", "4"],
+      "source_level_name": "Test of Professional Expertise",
+      "source_level_code": "TPE",
+      "normalized_level_name": "Test of Professional Expertise",
+      "normalized_level_code": "TPE",
+      "paper_number_from": 18,
+      "paper_number_to": 18
+    }
+  ],
+  "paper_versions": [
+    {"syllabus_edition":"2012","level_number":1,"paper_number":1,"paper_number_2d":"01","paper_label":"Paper 1","paper_code":"P1","paper_name":"Financial Accounting","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":2,"paper_number_2d":"02","paper_label":"Paper 2","paper_code":"P2","paper_name":"Economic Environment","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":3,"paper_number_2d":"03","paper_label":"Paper 3","paper_code":"P3","paper_name":"Business Law","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":4,"paper_number_2d":"04","paper_label":"Paper 4","paper_code":"P4","paper_name":"Business Management and Computing","paper_name_aliases":["Business Management & Computing"]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":5,"paper_number_2d":"05","paper_label":"Paper 5","paper_code":"P5","paper_name":"Quantitative Techniques","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":6,"paper_number_2d":"06","paper_label":"Paper 6","paper_code":"P6","paper_name":"Management Accounting and Finance","paper_name_aliases":["Management Accounting & Finance"]},
+    {"syllabus_edition":"2012","level_number":1,"paper_number":7,"paper_number_2d":"07","paper_label":"Paper 7","paper_code":"P7","paper_name":"Audit Theory","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":2,"paper_number":8,"paper_number_2d":"08","paper_label":"Paper 8","paper_code":"P8","paper_name":"Advanced Financial Accounting","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":2,"paper_number":9,"paper_number_2d":"09","paper_label":"Paper 9","paper_code":"P9","paper_name":"Professional Ethics and Values","paper_name_aliases":["Professional Ethics & Values"]},
+    {"syllabus_edition":"2012","level_number":2,"paper_number":10,"paper_number_2d":"10","paper_label":"Paper 10","paper_code":"P10","paper_name":"Management Decision and Control","paper_name_aliases":["Management Decision & Control"]},
+    {"syllabus_edition":"2012","level_number":2,"paper_number":11,"paper_number_2d":"11","paper_label":"Paper 11","paper_code":"P11","paper_name":"Taxation","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":2,"paper_number":12,"paper_number_2d":"12","paper_label":"Paper 12","paper_code":"P12","paper_name":"Corporate Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":3,"paper_number":13,"paper_number_2d":"13","paper_label":"Paper 13","paper_code":"P13","paper_name":"Financial Reporting","paper_name_aliases":[]},
+    {"syllabus_edition":"2012","level_number":3,"paper_number":14,"paper_number_2d":"14","paper_label":"Paper 14","paper_code":"P14","paper_name":"Business Policy and Strategy","paper_name_aliases":["Business Policy & Strategy"]},
+    {"syllabus_edition":"2012","level_number":3,"paper_number":15,"paper_number_2d":"15","paper_label":"Paper 15","paper_code":"P15","paper_name":"Auditing and Other Assurance Services","paper_name_aliases":["Auditing & Other Assurance Services","Auditing and Assurance Services"]},
+    {"syllabus_edition":"2012","level_number":4,"paper_number":16,"paper_number_2d":"16","paper_label":"Paper 16","paper_code":"P16","paper_name":"Integration of Knowledge","paper_name_aliases":[]},
+
+    {"syllabus_edition":"2016","level_number":1,"paper_number":1,"paper_number_2d":"01","paper_label":"Paper 1","paper_code":"P1","paper_name":"Financial Accounting","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":2,"paper_number_2d":"02","paper_label":"Paper 2","paper_code":"P2","paper_name":"Quantitative Techniques","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":3,"paper_number_2d":"03","paper_label":"Paper 3","paper_code":"P3","paper_name":"Economic Environment","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":4,"paper_number_2d":"04","paper_label":"Paper 4","paper_code":"P4","paper_name":"Business Law","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":5,"paper_number_2d":"05","paper_label":"Paper 5","paper_code":"P5","paper_name":"Business Management & Information Systems","paper_name_aliases":["Business Management and Information Systems"]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":6,"paper_number_2d":"06","paper_label":"Paper 6","paper_code":"P6","paper_name":"Taxation","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":1,"paper_number":7,"paper_number_2d":"07","paper_label":"Paper 7","paper_code":"P7","paper_name":"Cost & Management Accounting","paper_name_aliases":["Cost and Management Accounting"]},
+    {"syllabus_edition":"2016","level_number":2,"paper_number":8,"paper_number_2d":"08","paper_label":"Paper 8","paper_code":"P8","paper_name":"Financial Reporting","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":2,"paper_number":9,"paper_number_2d":"09","paper_label":"Paper 9","paper_code":"P9","paper_name":"Advanced Taxation","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":2,"paper_number":10,"paper_number_2d":"10","paper_label":"Paper 10","paper_code":"P10","paper_name":"Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":2,"paper_number":11,"paper_number_2d":"11","paper_label":"Paper 11","paper_code":"P11","paper_name":"Management Decision and Control","paper_name_aliases":["Management Decision & Control"]},
+    {"syllabus_edition":"2016","level_number":2,"paper_number":12,"paper_number_2d":"12","paper_label":"Paper 12","paper_code":"P12","paper_name":"Auditing and Professional Ethics and Values","paper_name_aliases":["Auditing & Professional Ethics & Values","Auditing and Professional Ethics & Values"]},
+    {"syllabus_edition":"2016","level_number":3,"paper_number":13,"paper_number_2d":"13","paper_label":"Paper 13","paper_code":"P13","paper_name":"Advanced Financial Reporting","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":3,"paper_number":14,"paper_number_2d":"14","paper_label":"Paper 14","paper_code":"P14","paper_name":"Public Sector Accounting & Reporting","paper_name_aliases":["Public Sector Accounting and Reporting"]},
+    {"syllabus_edition":"2016","level_number":3,"paper_number":15,"paper_number_2d":"15","paper_label":"Paper 15","paper_code":"P15","paper_name":"Business Policy and Strategy","paper_name_aliases":["Business Policy & Strategy"]},
+    {"syllabus_edition":"2016","level_number":3,"paper_number":16,"paper_number_2d":"16","paper_label":"Paper 16","paper_code":"P16","paper_name":"Advanced Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2016","level_number":3,"paper_number":17,"paper_number_2d":"17","paper_label":"Paper 17","paper_code":"P17","paper_name":"Auditing & Other Assurance Services","paper_name_aliases":["Auditing and Other Assurance Services","Auditing and Assurance Services"]},
+    {"syllabus_edition":"2016","level_number":4,"paper_number":18,"paper_number_2d":"18","paper_label":"Paper 18","paper_code":"P18","paper_name":"Integration of Knowledge","paper_name_aliases":[]},
+
+    {"syllabus_edition":"2023","level_number":1,"paper_number":1,"paper_number_2d":"01","paper_label":"Paper 1","paper_code":"P1","paper_name":"Financial Accounting","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":1,"paper_number":2,"paper_number_2d":"02","paper_label":"Paper 2","paper_code":"P2","paper_name":"Economics & Entrepreneurship","paper_name_aliases":["Economics and Entrepreneurship"]},
+    {"syllabus_edition":"2023","level_number":1,"paper_number":3,"paper_number_2d":"03","paper_label":"Paper 3","paper_code":"P3","paper_name":"Quantitative Techniques","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":1,"paper_number":4,"paper_number_2d":"04","paper_label":"Paper 4","paper_code":"P4","paper_name":"Management & Information Systems","paper_name_aliases":["Management and Information Systems"]},
+    {"syllabus_edition":"2023","level_number":1,"paper_number":5,"paper_number_2d":"05","paper_label":"Paper 5","paper_code":"P5","paper_name":"Business & Company Law","paper_name_aliases":["Business and Company Law"]},
+    {"syllabus_edition":"2023","level_number":1,"paper_number":6,"paper_number_2d":"06","paper_label":"Paper 6","paper_code":"P6","paper_name":"Cost & Management Accounting","paper_name_aliases":["Cost and Management Accounting"]},
+    {"syllabus_edition":"2023","level_number":2,"paper_number":7,"paper_number_2d":"07","paper_label":"Paper 7","paper_code":"P7","paper_name":"Financial Reporting","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":2,"paper_number":8,"paper_number_2d":"08","paper_label":"Paper 8","paper_code":"P8","paper_name":"Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":2,"paper_number":9,"paper_number_2d":"09","paper_label":"Paper 9","paper_code":"P9","paper_name":"Auditing, Ethics & Assurance","paper_name_aliases":["Auditing, Ethics and Assurance"]},
+    {"syllabus_edition":"2023","level_number":2,"paper_number":10,"paper_number_2d":"10","paper_label":"Paper 10","paper_code":"P10","paper_name":"Management Decision & Control","paper_name_aliases":["Management Decision and Control"]},
+    {"syllabus_edition":"2023","level_number":2,"paper_number":11,"paper_number_2d":"11","paper_label":"Paper 11","paper_code":"P11","paper_name":"Taxation","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":12,"paper_number_2d":"12","paper_label":"Paper 12","paper_code":"P12","paper_name":"Advanced Financial Reporting","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":13,"paper_number_2d":"13","paper_label":"Paper 13","paper_code":"P13","paper_name":"Public Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":14,"paper_number_2d":"14","paper_label":"Paper 14","paper_code":"P14","paper_name":"Strategy, Governance & Leadership","paper_name_aliases":["Strategy, Governance and Leadership"]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":15,"paper_number_2d":"15","paper_label":"Paper 15","paper_code":"P15","paper_name":"Advanced Financial Management","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":16,"paper_number_2d":"16","paper_label":"Paper 16","paper_code":"P16","paper_name":"Audit Practice and Assurance","paper_name_aliases":["Audit Practice & Assurance"]},
+    {"syllabus_edition":"2023","level_number":3,"paper_number":17,"paper_number_2d":"17","paper_label":"Paper 17","paper_code":"P17","paper_name":"Advanced Taxation","paper_name_aliases":[]},
+    {"syllabus_edition":"2023","level_number":4,"paper_number":18,"paper_number_2d":"18","paper_label":"Paper 18","paper_code":"P18","paper_name":"Integration of Knowledge","paper_name_aliases":[]}
+  ],
+  "known_source_anomalies": [
+    {
+      "syllabus_edition": "2012",
+      "location": "Contents versus Paper 15 body",
+      "problem": "The contents omits the word Other from the auditing paper name.",
+      "resolution": "Use Auditing and Other Assurance Services as the canonical paper name and retain the shorter form as an alias."
+    },
+    {
+      "syllabus_edition": "2016",
+      "location": "Branded PDF page 20, Quantitative Techniques chart",
+      "problem": "The dependency chart swaps the paper numbers for Financial Management and Management Decision and Control.",
+      "resolution": "Use Paper 10 for Financial Management and Paper 11 for Management Decision and Control."
+    },
+    {
+      "syllabus_edition": "2016",
+      "location": "Branded PDF page 188, Advanced Financial Management chart",
+      "problem": "The dependency chart cites Financial Management as Paper 11.",
+      "resolution": "Financial Management is Paper 10 in the 2016 edition."
+    },
+    {
+      "syllabus_edition": "2016",
+      "location": "Contents versus structure/body for Paper 17",
+      "problem": "The contents omits the word Other from the auditing paper name.",
+      "resolution": "Use Auditing & Other Assurance Services as the canonical paper name and retain the shorter form as an alias."
+    },
+    {
+      "syllabus_edition": "2023",
+      "location": "PDF page 9, Financial Accounting chart",
+      "problem": "The chart cites Advanced Financial Reporting as Paper 13 and Public Financial Management as Paper 14.",
+      "resolution": "The official identities are Paper 12 and Paper 13 respectively."
+    },
+    {
+      "syllabus_edition": "2023",
+      "location": "PDF page 29, Quantitative Techniques chart",
+      "problem": "The chart cites Management Decision & Control as Paper 11 and Financial Management as Paper 9.",
+      "resolution": "The official identities are Paper 10 and Paper 8 respectively."
+    },
+    {
+      "syllabus_edition": "2023",
+      "location": "PDF page 91, Financial Management chart",
+      "problem": "The chart retains the older titles Economic Environment and Business Law.",
+      "resolution": "The 2023 paper names are Economics & Entrepreneurship and Business & Company Law."
+    }
+  ]
+}

@@ -9,3 +9,5 @@ Pass 2 migrates only the proven authentication boundary and low-level downloader
 Pass 3 adds an offline catalogue parser, explicit acquisition-scope classifier, duplicate-aware planner, deterministic external artifacts, and UI collection preview. Rules were recovered from the historical local catalogue and mature branch-selection behavior. The large catalogue remained read-only outside Git; the repository contains only a ten-reference generated fixture.
 
 Pass 3 deliberately does not migrate Sieve logic or historical collection corrections. Those operations interpreted or repaired a previously acquired corpus and are not acquisition-scope rules.
+
+Pass 8 migrates the proven syllabus-sensitive identity, canonical-sitting, multipart-component, companion-relationship, asset-selection, and review-queue concepts into a clean deterministic structured layer. Historical final authorities remain read-only regression oracles and are not runtime inputs. The production package contains the portable syllabus registry, while document-specific evidence can be supplied through collection-local SHA-256/inventory-ID override ledgers. The full question-bank UI remains future work.

@@ -144,6 +144,16 @@
       </section>
       {% endif %}
 
+      <section class="plan-results" aria-labelledby="structure-heading">
+        <h2 id="structure-heading">Collection Structure</h2>
+        <p class="readiness {% if structure.status == 'READY' %}ready{% elif structure.status == 'REVIEW REQUIRED' %}not-ready{% endif %}">{{ structure.status }}</p>
+        {% if structure.physical_documents is defined %}
+        <p class="hint">{{ structure.physical_documents }} physical documents · {{ structure.logical_exams }} logical exams · {{ structure.review_items }} review items</p>
+        {% else %}
+        <p class="hint">The deterministic structured index has not been built for this output root. The full question-bank interface is not yet implemented.</p>
+        {% endif %}
+      </section>
+
       <details class="advanced">
       <summary>Advanced / Diagnostics</summary>
       {% if acceptance_plan and acceptance_plan.collection_ready %}

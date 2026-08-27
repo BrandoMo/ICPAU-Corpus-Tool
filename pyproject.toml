@@ -35,6 +35,7 @@ where = ["src"]
 icpau_corpus = [
     "resources/config/*.yaml",
     "resources/evidence/*.csv",
+    "resources/structured/*.json",
     "resources/web/templates/*.html",
     "resources/web/static/*.css",
     "resources/web/static/*.js",

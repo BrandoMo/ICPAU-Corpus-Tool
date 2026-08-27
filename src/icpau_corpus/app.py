@@ -1,5 +1,7 @@
 """FastAPI application for the local ICPAU Corpus Tool interface."""
 
+import json
+
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
@@ -12,7 +14,7 @@ from .catalogue import CatalogueFormatError, load_catalogue
 from .config import load_acquisition_scope
 from .live_acceptance import InMemoryAuthenticationContext, LiveAcceptanceError, LiveAcceptanceService
 from .models import AuthenticationResult, AuthenticationStatus
-from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError
+from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError, validate_output_root
 from .planner import build_collection_plan, write_plan_artifacts
 from .production_workflow import ProductionCollectionWorkflow, WorkflowError
 
@@ -24,6 +26,21 @@ authentication_service = AuthenticationService()
 authentication_context = InMemoryAuthenticationContext()
 live_acceptance_service = LiveAcceptanceService()
 collection_workflow = ProductionCollectionWorkflow()
+
+
+def _structure_status(output_directory: str) -> dict[str, object]:
+    if not output_directory.strip():
+        return {"status": "NOT BUILT"}
+    try:
+        root = validate_output_root(Path(output_directory))
+        path = root / "_metadata" / "structured" / "validation_summary.json"
+        if not path.is_file():
+            return {"status": "NOT BUILT"}
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        status = str(summary.get("status", "NOT BUILT")).replace("_", " ")
+        return {**summary, "status": status}
+    except (OSError, ValueError, json.JSONDecodeError, UnsafeOutputRootError):
+        return {"status": "NOT BUILT"}
 
 
 def _page(
@@ -62,6 +79,7 @@ def _page(
             "prepared": prepared,
             "start_confirmation": start_confirmation,
             "progress": progress,
+            "structure": _structure_status(output_directory),
             "run_history": run_history or [],
             "acceptance_plan": acceptance_plan,
             "acceptance_confirmation": authentication_context.confirmation_token,

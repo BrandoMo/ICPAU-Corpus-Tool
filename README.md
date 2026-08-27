@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 7 wires the established authentication, catalogue parser, scope classifier, planner, secure downloader, resumable `CollectionRunner`, archive extractor, and complete-inventory builder into the normal local web application. The UI can preview, explicitly confirm, start, monitor, pause, stop safely, discover, and resume collection runs. One local worker thread keeps long downloads out of the FastAPI request thread; no external task queue or cloud service is used.
+Pass 8 adds a deterministic structured-corpus foundation over the complete physical inventory. It preserves immutable physical provenance while producing portable document, logical-exam, relationship, asset-selection, review, validation, and build-metadata exports. A read-only question-bank service supports browsing queries and safe collection-root-confined file resolution.
 
-The acquisition workflow is operational, but the future question-bank interface is not implemented. `COLLECTION_READY` still means only that planning has zero `REVIEW` records. Start also requires valid in-memory authentication, a writable external output root, an explicit preview, no active execution, and a second confirmation.
+The acquisition workflow remains operational, but the visual question-bank interface is not implemented. Structured-index construction is deliberately an explicit, rebuildable stage while its future UI integration remains gated. `COLLECTION_READY` still means only that acquisition planning has zero `REVIEW` records.
 
 ## Requirements
 
@@ -56,6 +56,7 @@ The external layout is:
   corpus/
   _metadata/
     runs/
+    structured/
 ```
 
 Cookie header values are accepted through the password-style UI field and retained only in the running application process for validation and collection requests. They are never written to configuration, logs, HTML responses, URLs, manifests, summaries, or run ledgers. Restarting the application therefore requires Cookie validation again.
@@ -106,6 +107,14 @@ After a successful download stage, `ArchiveExtractor` accepts only plan-eligible
 
 Final reporting deliberately distinguishes catalogue references, included references, unique planned portal downloads, downloaded source files, extracted target members, and complete physical collection files. These counts are not interchangeable. See [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md).
 
+## Structured corpus foundation
+
+`StructuredCorpusBuilder` consumes a completed run's `complete_file_inventory.csv`; it does not rescan or duplicate the physical corpus. It writes deterministic portable exports beneath `<output-root>/_metadata/structured/`. The packaged syllabus/paper registry resolves paper number through the applicable 2012, 2016, or 2023 curriculum period, so the same number is not assumed to mean the same paper forever.
+
+Identity evidence stronger than a source filename can be supplied as a portable override ledger keyed by inventory ID or SHA-256. Unresolved identity remains in `review_queue.csv`. Exact duplicates, alternates, and partial copies remain represented; no source is renamed, rewritten, or deleted. See [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md).
+
+`QuestionBankService` can list years, sittings, levels, and papers; filter paper number/name; find a logical exam; obtain question papers, solutions, comments, related assets, and provenance; and resolve a document only when its collection-relative path remains inside the configured root. It is the service foundation for the later local interface, not the interface itself.
+
 ## Development
 
 ```powershell
@@ -114,4 +123,4 @@ python -m build
 python -m icpau_corpus.package_audit dist\icpau_corpus_tool-0.1.0-py3-none-any.whl
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).

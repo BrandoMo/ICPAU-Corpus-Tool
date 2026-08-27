@@ -36,6 +36,8 @@ def test_home_route_returns_200() -> None:
     assert "name=value" not in response.text
     assert "Authenticate, preview the evidence-based plan" in response.text
     assert "Start Collection" in response.text
+    assert "Collection Structure" in response.text
+    assert "NOT BUILT" in response.text
     assert 'disabled aria-disabled="true"' in response.text
     assert "Run Controlled Live Acceptance" not in response.text
 
