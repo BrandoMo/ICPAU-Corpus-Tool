@@ -146,6 +146,7 @@ The successful pipeline phases are:
 1. `DOWNLOAD` — `CollectionRunner` and production downloader.
 2. `EXTRACTION` — `ArchiveExtractor` over completed included ZIPs only.
 3. `INVENTORY` — `build_complete_inventory`.
-4. `COMPLETE` — final local summaries and artifact paths available to the UI.
+4. `STRUCTURE` — deterministic portable Question Bank exports from that inventory.
+5. `COMPLETE` — final local summaries and artifact paths available to the UI.
 
 Final reporting keeps catalogue references, included references, unique planned downloads, downloaded source files, target members extracted, and complete physical files as separate measures. The UI does not claim that any one of these is another.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
@@ -25,12 +26,14 @@ from .inventory import build_complete_inventory
 from .models import CookieHeader
 from .paths import validate_output_root
 from .planner import CollectionPlan
+from .structured_corpus import build_structured_for_run
 
 
 class WorkflowPhase(StrEnum):
     DOWNLOAD = "DOWNLOAD"
     EXTRACTION = "EXTRACTION"
     INVENTORY = "INVENTORY"
+    STRUCTURE = "STRUCTURE"
     COMPLETE = "COMPLETE"
 
 
@@ -80,10 +83,12 @@ class ProductionCollectionWorkflow:
         runner_factory: RunnerFactory = _default_runner_factory,
         extractor_factory: ExtractorFactory = ArchiveExtractor,
         inventory_builder=build_complete_inventory,
+        structured_builder=build_structured_for_run,
     ) -> None:
         self._runner_factory = runner_factory
         self._extractor_factory = extractor_factory
         self._inventory_builder = inventory_builder
+        self._structured_builder = structured_builder
         self._lock = threading.RLock()
         self._worker: threading.Thread | None = None
         self._pause_requested = threading.Event()
@@ -306,6 +311,7 @@ class ProductionCollectionWorkflow:
         latest = recent[0].filename if recent else ""
         inventory = self._load_json(directory / "complete_collection_report.json")
         extraction = self._load_json(directory / "extraction_state.json")
+        structure = self._load_json((output_root or directory.parents[2]) / "_metadata" / "structured" / "validation_summary.json")
         can_resume = (
             not active
             and run.state in {
@@ -352,6 +358,7 @@ class ProductionCollectionWorkflow:
             "unique_planned_downloads": len(run.items),
             "extraction": extraction,
             "inventory": inventory,
+            "structure": structure,
         }
 
     def _run_pipeline(
@@ -382,6 +389,9 @@ class ProductionCollectionWorkflow:
                 self._phase = WorkflowPhase.INVENTORY.value
             self._inventory_builder(run_directory)
             with self._lock:
+                self._phase = WorkflowPhase.STRUCTURE.value
+            self._structured_builder(run_directory)
+            with self._lock:
                 self._phase = WorkflowPhase.COMPLETE.value
         except Exception as exc:
             with self._lock:
@@ -406,8 +416,19 @@ class ProductionCollectionWorkflow:
 
     @staticmethod
     def _phase_from_artifacts(directory: Path) -> str:
-        if (directory / "complete_collection_report.json").is_file():
-            return WorkflowPhase.COMPLETE.value
+        output_root = directory.parents[2]
+        inventory = directory / "complete_file_inventory.csv"
+        build_metadata = output_root / "_metadata" / "structured" / "build_metadata.json"
+        if inventory.is_file() and build_metadata.is_file():
+            try:
+                metadata = json.loads(build_metadata.read_text(encoding="utf-8"))
+                digest = hashlib.sha256(inventory.read_bytes()).hexdigest()
+                if metadata.get("source_inventory_sha256") == digest:
+                    return WorkflowPhase.COMPLETE.value
+            except (OSError, json.JSONDecodeError):
+                pass
+        if inventory.is_file():
+            return WorkflowPhase.STRUCTURE.value
         if (directory / "extraction_state.json").is_file():
             return WorkflowPhase.EXTRACTION.value
         return WorkflowPhase.DOWNLOAD.value

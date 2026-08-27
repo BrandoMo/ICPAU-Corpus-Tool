@@ -3,9 +3,10 @@
 import json
 
 from pathlib import Path
+from types import SimpleNamespace
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -17,6 +18,7 @@ from .models import AuthenticationResult, AuthenticationStatus
 from .paths import STATIC_DIR, TEMPLATES_DIR, UnsafeOutputRootError, validate_output_root
 from .planner import build_collection_plan, write_plan_artifacts
 from .production_workflow import ProductionCollectionWorkflow, WorkflowError
+from .question_bank_workflow import QuestionBankWorkflow, QuestionBankWorkflowError
 
 
 app = FastAPI(title="ICPAU Corpus Tool", version="0.1.0")
@@ -26,6 +28,7 @@ authentication_service = AuthenticationService()
 authentication_context = InMemoryAuthenticationContext()
 live_acceptance_service = LiveAcceptanceService()
 collection_workflow = ProductionCollectionWorkflow()
+question_bank_workflow = QuestionBankWorkflow()
 
 
 def _structure_status(output_directory: str) -> dict[str, object]:
@@ -285,3 +288,130 @@ def select_run(
 @app.get("/api/collection-progress")
 def collection_progress() -> dict[str, object]:
     return collection_workflow.progress()
+
+
+def _question_bank_page(
+    request: Request,
+    *,
+    message: str = "",
+    year: str = "",
+    sitting: str = "",
+    level: str = "",
+    paper_number: str = "",
+    paper_name: str = "",
+    has_qp: bool = False,
+    has_solution: bool = False,
+    has_comment: bool = False,
+    page: int = 1,
+    page_size: int = 25,
+) -> HTMLResponse:
+    state = question_bank_workflow.state()
+    service = question_bank_workflow.service()
+    results = {"items": [], "total": 0, "page": 1, "page_size": page_size, "pages": 1}
+    years: list[int] = []
+    sittings: list[str] = []
+    levels: list[str] = []
+    if service is not None:
+        results = service.search_exams(
+            year=year, sitting=sitting, level=level, paper_number=paper_number,
+            paper_name=paper_name, has_qp=has_qp, has_solution=has_solution,
+            has_comment=has_comment, page=page, page_size=page_size,
+        )
+        years = service.list_years()
+        sittings = service.list_sittings(int(year) if year.isdigit() else None)
+        levels = service.list_levels()
+    return templates.TemplateResponse(request=request, name="question_bank.html", context={
+        "state": state, "message": message, "results": SimpleNamespace(**results),
+        "years": years, "sittings": sittings, "levels": levels,
+        "filters": {"year": year, "sitting": sitting, "level": level,
+                    "paper_number": paper_number, "paper_name": paper_name,
+                    "has_qp": has_qp, "has_solution": has_solution,
+                    "has_comment": has_comment},
+    })
+
+
+@app.get("/question-bank", response_class=HTMLResponse)
+def question_bank(
+    request: Request, year: str = "", sitting: str = "", level: str = "",
+    paper_number: str = "", paper_name: str = "", has_qp: bool = False,
+    has_solution: bool = False, has_comment: bool = False, page: int = 1,
+    page_size: int = 25,
+) -> HTMLResponse:
+    return _question_bank_page(
+        request, year=year, sitting=sitting, level=level,
+        paper_number=paper_number, paper_name=paper_name, has_qp=has_qp,
+        has_solution=has_solution, has_comment=has_comment, page=page,
+        page_size=page_size,
+    )
+
+
+@app.post("/question-bank/select", response_class=HTMLResponse)
+def select_question_bank(request: Request, output_directory: str = Form(default="")) -> HTMLResponse:
+    if not output_directory.strip():
+        return _question_bank_page(request, message="Enter a collection output directory.")
+    try:
+        state = question_bank_workflow.select(Path(output_directory))
+    except (OSError, ValueError, QuestionBankWorkflowError, UnsafeOutputRootError):
+        return _question_bank_page(request, message="The collection output directory is unsafe or unreadable.")
+    return _question_bank_page(request, message=f"Collection selected: {state['status']}.")
+
+
+@app.post("/question-bank/build", response_class=HTMLResponse)
+def build_question_bank(request: Request, output_directory: str = Form(default="")) -> HTMLResponse:
+    try:
+        root = Path(output_directory) if output_directory.strip() else None
+        question_bank_workflow.build(root)
+    except (OSError, ValueError, QuestionBankWorkflowError, UnsafeOutputRootError) as exc:
+        return _question_bank_page(request, message=str(exc))
+    return _question_bank_page(request, message="Question Bank build started from the complete local inventory.")
+
+
+@app.get("/question-bank/exams/{logical_exam_id}", response_class=HTMLResponse)
+def question_bank_exam(request: Request, logical_exam_id: str, all_copies: bool = False) -> HTMLResponse:
+    service = question_bank_workflow.service()
+    if service is None:
+        raise HTTPException(status_code=404, detail="Question Bank is not ready.")
+    exam = service.find_logical_exam(logical_exam_id)
+    if exam is None:
+        raise HTTPException(status_code=404, detail="Logical exam was not found.")
+    assets = service.assets(logical_exam_id, preferred_only=not all_copies)
+    for asset in assets:
+        asset["part_label"] = asset.get("component_type", "").replace("_", " ")
+    groups = {
+        "Question papers": [row for row in assets if row["document_type"] == "QUESTION_PAPER"],
+        "Solutions": [row for row in assets if row["document_type"] == "SOLUTION"],
+        "Comments": [row for row in assets if row["document_type"] == "COMMENT"],
+        "Other material": [row for row in assets if row["document_type"] not in {"QUESTION_PAPER", "SOLUTION", "COMMENT"}],
+    }
+    return templates.TemplateResponse(request=request, name="question_bank_exam.html", context={
+        "exam": exam, "groups": groups, "all_copies": all_copies,
+    })
+
+
+@app.get("/question-bank/review", response_class=HTMLResponse)
+def question_bank_review(request: Request) -> HTMLResponse:
+    service = question_bank_workflow.service()
+    if service is None:
+        raise HTTPException(status_code=404, detail="Question Bank is not ready.")
+    return templates.TemplateResponse(request=request, name="question_bank_review.html", context={
+        "items": service.review_items,
+    })
+
+
+@app.get("/documents/{document_id}")
+def question_bank_document(document_id: str) -> FileResponse:
+    service = question_bank_workflow.service()
+    if service is None:
+        raise HTTPException(status_code=404, detail="Question Bank is not ready.")
+    try:
+        path = service.resolve_local_file(document_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Document path is unsafe.") from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Document is unavailable.") from exc
+    return FileResponse(path, media_type="application/pdf", filename=path.name, content_disposition_type="inline")
+
+
+@app.get("/api/question-bank/status")
+def question_bank_status() -> dict[str, object]:
+    return question_bank_workflow.state()

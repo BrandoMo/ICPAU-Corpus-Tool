@@ -75,4 +75,4 @@ CSV exports are authoritative portable derived manifests. `build_metadata.json` 
 
 `QuestionBankService` provides list/filter methods for years, sittings, levels, papers and logical exams, plus QP, solution, comment, related-asset, and provenance queries. Local file resolution rejects absolute paths, parent traversal, and resolved paths outside the configured collection root. No arbitrary filesystem browsing route is exposed.
 
-This is the structured foundation for a later local question-bank interface. It introduces no OCR, models, embeddings, vector database, cloud API, or RAG implementation.
+This structured foundation is consumed by the local Question Bank interface. It introduces no OCR, models, embeddings, vector database, cloud API, or RAG implementation; the UI adds no independent identity logic.

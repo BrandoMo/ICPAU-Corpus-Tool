@@ -8,6 +8,8 @@ import io
 import json
 import os
 import re
+import shutil
+import uuid
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -337,11 +339,22 @@ class StructuredCorpusBuilder:
                     "reason_code": ";".join(sorted(set(reasons))),
                 })
         self._select_assets(documents, evidence_sha, evidence_id)
-        return self._write(
-            root, inventory, documents, review,
-            generated_at=generated_at or datetime.now(timezone.utc).isoformat(),
-            software_commit=software_commit,
-        )
+        metadata = root / "_metadata"
+        staging = metadata / f".structured_build_{uuid.uuid4().hex}"
+        final = metadata / "structured"
+        try:
+            result = self._write(
+                staging, inventory, documents, review,
+                generated_at=generated_at or datetime.now(timezone.utc).isoformat(),
+                software_commit=software_commit,
+            )
+            self._promote(staging, final)
+        except Exception:
+            if staging.is_dir():
+                shutil.rmtree(staging)
+            raise
+        result["structured_directory"] = str(final)
+        return result
 
     @staticmethod
     def _select_assets(
@@ -372,7 +385,7 @@ class StructuredCorpusBuilder:
 
     def _write(
         self,
-        root: Path,
+        structured: Path,
         inventory: Path,
         documents: list[DocumentRecord],
         review: list[dict[str, str]],
@@ -380,7 +393,6 @@ class StructuredCorpusBuilder:
         generated_at: str,
         software_commit: str,
     ) -> dict[str, Any]:
-        structured = root / "_metadata" / "structured"
         document_rows = [asdict(record) for record in documents]
         logical_groups: dict[str, list[DocumentRecord]] = defaultdict(list)
         for record in documents:
@@ -461,6 +473,22 @@ class StructuredCorpusBuilder:
         _atomic(structured / "validation_summary.json", (json.dumps(summary, indent=2, sort_keys=True) + "\n").encode())
         _atomic(structured / "build_metadata.json", (json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode())
         return {**summary, **metadata, "structured_directory": str(structured)}
+
+    @staticmethod
+    def _promote(staging: Path, final: Path) -> None:
+        """Atomically promote complete derived metadata, retaining valid old state on failure."""
+        backup = final.parent / f".structured_previous_{uuid.uuid4().hex}"
+        had_previous = final.is_dir()
+        if had_previous:
+            os.replace(final, backup)
+        try:
+            os.replace(staging, final)
+        except Exception:
+            if had_previous and backup.is_dir() and not final.exists():
+                os.replace(backup, final)
+            raise
+        if backup.is_dir():
+            shutil.rmtree(backup)
 
 
 def load_identity_evidence(path: Path) -> tuple[dict[str, IdentityEvidence], dict[str, IdentityEvidence]]:

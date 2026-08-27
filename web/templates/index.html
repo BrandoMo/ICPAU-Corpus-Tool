@@ -8,6 +8,7 @@
   </head>
   <body>
     <main class="card">
+      <nav class="main-nav" aria-label="Primary"><a class="active" href="/">Collection</a><a href="/question-bank">Question Bank</a></nav>
       <header>
         <p class="eyebrow">Local CPA collection</p>
         <h1>ICPAU Corpus Tool</h1>
@@ -150,8 +151,9 @@
         {% if structure.physical_documents is defined %}
         <p class="hint">{{ structure.physical_documents }} physical documents · {{ structure.logical_exams }} logical exams · {{ structure.review_items }} review items</p>
         {% else %}
-        <p class="hint">The deterministic structured index has not been built for this output root. The full question-bank interface is not yet implemented.</p>
+        <p class="hint">The deterministic structured index has not been built for this output root.</p>
         {% endif %}
+        <p><a href="/question-bank">Open Question Bank</a></p>
       </section>
 
       <details class="advanced">

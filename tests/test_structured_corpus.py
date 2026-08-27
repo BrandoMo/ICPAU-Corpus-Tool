@@ -154,6 +154,22 @@ def test_portable_exports_are_deterministic(tmp_path: Path) -> None:
     assert not any(str(tmp_path) in path.read_text(encoding="utf-8") for path in (first / "_metadata" / "structured").glob("*.csv"))
 
 
+def test_failed_rebuild_preserves_previous_valid_index(tmp_path: Path, monkeypatch) -> None:
+    rows = [_row("qp", "corpus/CPA/2024/December/CPA Paper 12.pdf", category="question_papers")]
+    _build(tmp_path, rows)
+    summary = tmp_path / "_metadata" / "structured" / "validation_summary.json"
+    before = summary.read_bytes()
+
+    def fail_write(*args, **kwargs):
+        raise OSError("simulated local write failure")
+
+    monkeypatch.setattr(StructuredCorpusBuilder, "_write", fail_write)
+    with pytest.raises(OSError):
+        StructuredCorpusBuilder().build(tmp_path, tmp_path / "inventory.csv")
+    assert summary.read_bytes() == before
+    assert not list((tmp_path / "_metadata").glob(".structured_build_*"))
+
+
 def test_query_service_and_safe_local_resolution(tmp_path: Path) -> None:
     rows = [
         _row("qp", "corpus/CPA/2024/December/CPA Paper 12.pdf", category="question_papers"),

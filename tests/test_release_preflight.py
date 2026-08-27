@@ -19,6 +19,9 @@ def test_runtime_resources_are_package_local_and_synchronized() -> None:
         (PROJECT_ROOT / "reports" / "archive_scope_analysis.csv", DEFAULT_ARCHIVE_EVIDENCE_FILE),
         (PROJECT_ROOT / "reports" / "non_document_image_evidence.csv", DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE),
         (PROJECT_ROOT / "web" / "templates" / "index.html", TEMPLATES_DIR / "index.html"),
+        (PROJECT_ROOT / "web" / "templates" / "question_bank.html", TEMPLATES_DIR / "question_bank.html"),
+        (PROJECT_ROOT / "web" / "templates" / "question_bank_exam.html", TEMPLATES_DIR / "question_bank_exam.html"),
+        (PROJECT_ROOT / "web" / "templates" / "question_bank_review.html", TEMPLATES_DIR / "question_bank_review.html"),
         (PROJECT_ROOT / "web" / "static" / "styles.css", STATIC_DIR / "styles.css"),
         (PROJECT_ROOT / "web" / "static" / "cookies.js", STATIC_DIR / "cookies.js"),
     )

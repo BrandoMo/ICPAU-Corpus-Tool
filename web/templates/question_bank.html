@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Question Bank · ICPAU Corpus Tool</title><link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}"></head>
+<body><main class="card">
+  <nav class="main-nav" aria-label="Primary"><a href="/">Collection</a><a class="active" href="/question-bank">Question Bank</a></nav>
+  <p class="eyebrow">Local structured corpus</p><h1>Question Bank</h1>
+  <p class="status">Browse deterministic structured exports from one selected collection. No database or network access is used.</p>
+  {% if message %}<div class="message" role="status">{{ message }}</div>{% endif %}
+  <section><h2>Collection</h2>
+    <form method="post" action="/question-bank/select"><label for="output_directory">Collection output directory</label><input id="output_directory" name="output_directory" value="{{ state.collection_root }}" placeholder="D:\ICPAU_Corpus"><div class="button-row"><button class="secondary">Select collection</button><button class="primary" formaction="/question-bank/build">{% if state.status in ['READY','REVIEW_REQUIRED'] %}Rebuild Question Bank{% else %}Build Question Bank{% endif %}</button></div></form>
+    <p class="readiness {% if state.status == 'READY' %}ready{% elif state.status in ['REVIEW_REQUIRED','INVALID'] %}not-ready{% endif %}">{{ state.status|replace('_', ' ') }}</p>
+    {% if state.message %}<p class="hint">{{ state.message }}</p>{% endif %}
+    {% if state.status == 'BUILDING' %}<p>This page will update when the local build completes.</p><script>setTimeout(function(){location.reload()},1000)</script>{% endif %}
+  </section>
+  {% if state.status in ['READY','REVIEW_REQUIRED'] %}
+  <section class="plan-results"><h2>Overview</h2><dl class="metrics">
+    <div><dt>Physical documents</dt><dd>{{ state.summary.physical_documents }}</dd></div><div><dt>Logical exams</dt><dd>{{ state.summary.logical_exams }}</dd></div>
+    <div><dt>Question papers</dt><dd>{{ state.summary.question_papers }}</dd></div><div><dt>Solutions</dt><dd>{{ state.summary.solutions }}</dd></div>
+    <div><dt>Comments</dt><dd>{{ state.summary.comments }}</dd></div><div><dt>Years covered</dt><dd>{{ years|length }}</dd></div>
+  </dl>{% if state.summary.review_items %}<p><a href="/question-bank/review">Review queue ({{ state.summary.review_items }})</a></p>{% endif %}
+  <p class="hint">Source inventory: <span class="path-identity">{{ state.source_inventory }}</span><br>Schema {{ state.metadata.schema_version }} · rules {{ state.metadata.rule_version }} · built {{ state.metadata.generated_at }}<br>Inventory SHA-256: <span class="path-identity">{{ state.metadata.source_inventory_sha256 }}</span></p></section>
+  <section class="plan-results"><h2>Find exams</h2><form method="get" action="/question-bank" class="filter-grid">
+    <label>Year<select name="year"><option value="">All</option>{% for item in years %}<option {% if filters.year == item|string %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <label>Sitting<select name="sitting"><option value="">All</option>{% for item in sittings %}<option {% if filters.sitting == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <label>Level<select name="level"><option value="">All</option>{% for item in levels %}<option {% if filters.level == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <label>Paper number<input name="paper_number" value="{{ filters.paper_number }}"></label><label>Paper name<input name="paper_name" value="{{ filters.paper_name }}"></label>
+    <fieldset class="check-row"><legend>Must include</legend><label><input type="checkbox" name="has_qp" value="true" {% if filters.has_qp %}checked{% endif %}> Question paper</label><label><input type="checkbox" name="has_solution" value="true" {% if filters.has_solution %}checked{% endif %}> Solution</label><label><input type="checkbox" name="has_comment" value="true" {% if filters.has_comment %}checked{% endif %}> Comment</label></fieldset>
+    <button class="primary">Apply filters</button></form>
+    <p>{{ results.total }} logical exam(s)</p><div class="exam-list">{% for exam in results.items %}<article class="exam-card"><div><strong>{{ exam.year }} {{ exam.canonical_sitting }} · Paper {{ exam.paper_number }}</strong><h3>{{ exam.paper_name }}</h3><p>{{ exam.level }}{% if exam.physical_sittings and exam.physical_sittings != [exam.canonical_sitting] %} · physical label: {{ exam.physical_sittings|join(', ') }}{% endif %}</p></div><div class="availability"><span class="pill {% if exam.has_qp %}yes{% endif %}">QP</span><span class="pill {% if exam.has_solution %}yes{% endif %}">Solution</span><span class="pill {% if exam.has_comment %}yes{% endif %}">Comment</span><a class="button-link" href="/question-bank/exams/{{ exam.logical_exam_id }}">Open</a></div></article>{% else %}<p>No matching exams.</p>{% endfor %}</div>
+    <div class="pagination">{% if results.page > 1 %}<a href="?page={{ results.page - 1 }}&page_size={{ results.page_size }}&year={{ filters.year }}&sitting={{ filters.sitting }}&level={{ filters.level }}&paper_number={{ filters.paper_number }}&paper_name={{ filters.paper_name }}{% if filters.has_qp %}&has_qp=true{% endif %}{% if filters.has_solution %}&has_solution=true{% endif %}{% if filters.has_comment %}&has_comment=true{% endif %}">Previous</a>{% endif %}<span>Page {{ results.page }} of {{ results.pages }}</span>{% if results.page < results.pages %}<a href="?page={{ results.page + 1 }}&page_size={{ results.page_size }}&year={{ filters.year }}&sitting={{ filters.sitting }}&level={{ filters.level }}&paper_number={{ filters.paper_number }}&paper_name={{ filters.paper_name }}{% if filters.has_qp %}&has_qp=true{% endif %}{% if filters.has_solution %}&has_solution=true{% endif %}{% if filters.has_comment %}&has_comment=true{% endif %}">Next</a>{% endif %}</div>
+  </section>{% endif %}
+</main></body></html>

@@ -161,6 +161,8 @@ def test_background_completion_runs_extraction_inventory_and_count_separation(mo
     assert len(fake.calls) == 2
     assert (run_directory / "extraction_manifest.csv").is_file()
     assert (run_directory / "complete_file_inventory.csv").is_file()
+    assert progress["structure"]["status"] in {"READY", "REVIEW_REQUIRED"}
+    assert (output / "_metadata" / "structured" / "build_metadata.json").is_file()
     for path in output.rglob("*"):
         if path.is_file():
             assert COOKIE.value not in path.read_text(encoding="utf-8", errors="ignore")

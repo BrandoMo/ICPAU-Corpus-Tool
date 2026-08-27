@@ -4,9 +4,9 @@ ICPAU Corpus Tool is a local application foundation for controlled collection of
 
 ## Current status
 
-Pass 8 adds a deterministic structured-corpus foundation over the complete physical inventory. It preserves immutable physical provenance while producing portable document, logical-exam, relationship, asset-selection, review, validation, and build-metadata exports. A read-only question-bank service supports browsing queries and safe collection-root-confined file resolution.
+Pass 9 adds the local Question Bank interface over the deterministic Pass 8 structured exports. It provides collection switching, normal build/rebuild, explicit index states, filters, pagination, logical-exam pages, preferred and audit asset views, review visibility, and safe local PDF viewing. The UI does not re-identify files and uses no database.
 
-The acquisition workflow remains operational, but the visual question-bank interface is not implemented. Structured-index construction is deliberately an explicit, rebuildable stage while its future UI integration remains gated. `COLLECTION_READY` still means only that acquisition planning has zero `REVIEW` records.
+The acquisition workflow now runs DOWNLOAD, EXTRACTION, INVENTORY, STRUCTURE, and COMPLETE. `COLLECTION_READY` still means only that acquisition planning has zero `REVIEW` records; Question Bank `READY` and `REVIEW_REQUIRED` describe the separate structured-index state.
 
 ## Requirements
 
@@ -69,7 +69,7 @@ Cookie header values are accepted through the password-style UI field and retain
 4. Select **Preview Collection** and review catalogue, INCLUDE, EXCLUDE, REVIEW, distinct-download, collision, extension, and category counts.
 5. When authentication is `VALID`, `COLLECTION_READY` is true, REVIEW is zero, and no run is active, select **Start Collection**.
 6. Review the planned download count, output root, CPA scope, REVIEW count, and resume policy. Select the explicit `Start <count>-file collection` confirmation.
-7. Monitor the DOWNLOAD, EXTRACTION, INVENTORY, and COMPLETE phases. Pause or Stop settles the current file and leaves the same RUN_ID resumable; neither control deletes files or manifests.
+7. Monitor the DOWNLOAD, EXTRACTION, INVENTORY, STRUCTURE, and COMPLETE phases. Pause or Stop settles the current file and leaves the same RUN_ID resumable; neither control deletes files or manifests.
 8. If the portal session expires, validate a new Cookie and select **Resume**. Existing valid files are revalidated and not transferred again.
 9. After an application restart, enter the output root, select **Find Existing Runs**, choose the incomplete run, validate a Cookie, and resume it.
 
@@ -113,7 +113,13 @@ Final reporting deliberately distinguishes catalogue references, included refere
 
 Identity evidence stronger than a source filename can be supplied as a portable override ledger keyed by inventory ID or SHA-256. Unresolved identity remains in `review_queue.csv`. Exact duplicates, alternates, and partial copies remain represented; no source is renamed, rewritten, or deleted. See [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md).
 
-`QuestionBankService` can list years, sittings, levels, and papers; filter paper number/name; find a logical exam; obtain question papers, solutions, comments, related assets, and provenance; and resolve a document only when its collection-relative path remains inside the configured root. It is the service foundation for the later local interface, not the interface itself.
+`QuestionBankService` can list years, sittings, levels, and papers; filter paper number/name and asset availability; find a logical exam; obtain question papers, solutions, comments, related assets, and provenance; and resolve a document only when its collection-relative path remains inside the configured root.
+
+## Question Bank workflow
+
+Open **Question Bank** in the application, enter an external collection output root, and select **Select collection**. If no valid structured index exists, select **Build Question Bank**; the application finds the latest complete physical inventory and performs the local build in the background. Rebuild uses the same source inventory and atomically replaces only derived structured metadata. Browse preferred assets by default, use **Audit / all copies** for duplicates, alternates, and partial copies, and open the review queue when ambiguity remains. See [QUESTION_BANK.md](docs/QUESTION_BANK.md).
+
+All corpus files stay on the user's PC. The application serves known indexed PDFs through localhost only; source PDFs remain unchanged. Question-bank metadata is derived and rebuildable. Preferred copies keep normal browsing uncluttered, while duplicates, alternates, partial copies, and provenance remain available in the audit view. From each logical exam, Question Paper, Solution, and Comment links are available together without another search.
 
 ## Development
 
@@ -123,4 +129,4 @@ python -m build
 python -m icpau_corpus.package_audit dist\icpau_corpus_tool-0.1.0-py3-none-any.whl
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md), [QUESTION_BANK.md](docs/QUESTION_BANK.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
