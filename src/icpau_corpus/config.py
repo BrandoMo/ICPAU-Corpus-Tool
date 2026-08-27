@@ -37,6 +37,11 @@ def load_acquisition_scope(path: Path | None = None) -> dict[str, Any]:
         raise ValueError("Non-document image policy must define its evidence-backed rule ID.")
     if image.get("extension_alone_is_sufficient") is not False:
         raise ValueError("An image extension alone must not trigger exclusion.")
+    execution = data.get("collection_execution")
+    if not isinstance(execution, dict) or not isinstance(execution.get("max_attempts"), int):
+        raise ValueError("Collection execution must define a finite maximum attempt count.")
+    if execution["max_attempts"] < 1 or execution.get("auth_failure_action") != "pause_auth_required":
+        raise ValueError("Collection execution retry/auth policy is invalid.")
     unknown = data.get("unknown")
     if not isinstance(unknown, dict) or unknown.get("action") != "review":
         raise ValueError("Unknown acquisition scope must require review.")

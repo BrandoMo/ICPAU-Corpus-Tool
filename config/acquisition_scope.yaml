@@ -49,6 +49,17 @@ non_document_image:
     - human_visual_inspection
   extension_alone_is_sufficient: false
 
+collection_execution:
+  max_attempts: 2
+  retryable_outcomes:
+    - NETWORK_ERROR
+    - DOWNLOAD_FAILED
+  retryable_error_categories:
+    - NETWORK_ERROR
+    - HTTP_ERROR
+    - INCOMPLETE_RESPONSE
+  auth_failure_action: pause_auth_required
+
 categories:
   include:
     question_papers:

@@ -10,3 +10,6 @@ def test_configuration_loads_cpa_scope() -> None:
     assert scope["archive_necessity"]["unknown"] == "review"
     assert scope["non_document_image"]["rule_id"] == "EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE"
     assert scope["non_document_image"]["extension_alone_is_sufficient"] is False
+    assert scope["collection_execution"]["max_attempts"] == 2
+    assert scope["collection_execution"]["auth_failure_action"] == "pause_auth_required"
+    assert "HTTP_ERROR" in scope["collection_execution"]["retryable_error_categories"]
