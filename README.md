@@ -68,6 +68,10 @@ Cookie header values are accepted through the password-style UI field and retain
 
 Only use access and materials you are authorized to use. This repository and its release packages contain software, generated fixtures, and portable rules—not downloaded ICPAU documents.
 
+## License and corpus notice
+
+The ICPAU Corpus Tool software is licensed under the [MIT License](LICENSE). That license applies only to the software in this repository; it does not grant rights to ICPAU examination papers or other source materials. Users must provide their own authorized ICPAU session Cookie, and any downloaded materials remain local to the user's computer and are not bundled with the software.
+
 ## Normal collection workflow
 
 1. Install and start `icpau-corpus`.

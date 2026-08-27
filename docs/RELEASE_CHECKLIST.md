@@ -16,6 +16,6 @@
 - [ ] Source immutability and filesystem-boundary tests pass
 - [ ] Zero corpus documents, secrets, environments, build outputs, or Git metadata are bundled
 - [ ] Tracked repository file count and payload size recorded
-- [ ] LICENSE presence or absence reported for user decision
+- [ ] MIT LICENSE is present in the repository, wheel, and sdist
 - [ ] Git tag created manually
 - [ ] Git push and GitHub release completed manually

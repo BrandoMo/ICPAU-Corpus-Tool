@@ -1,5 +1,6 @@
 include README.md
 include CHANGELOG.md
+include LICENSE
 prune tests
 global-exclude *.py[cod]
 global-exclude __pycache__
