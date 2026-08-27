@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ICPAU Corpus Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <p class="eyebrow">Local collection workspace</p>
+        <h1>ICPAU Corpus Tool</h1>
+        <p class="status">Planning: READY · Download orchestration: IMPLEMENTED · Archive extraction: IMPLEMENTED · Live execution: NOT ENABLED</p>
+      </header>
+
+      {% if message %}
+        <div class="message" role="status"{% if authentication %} data-auth-status="{{ authentication.status.value }}"{% endif %}>
+          {% if authentication %}<strong>{{ authentication.status.value }}</strong><br>{% endif %}
+          {{ message }}
+        </div>
+      {% endif %}
+
+      <form method="post">
+        <label for="session_cookie">ICPAU Cookie Header</label>
+        <input id="session_cookie" name="session_cookie" type="password" autocomplete="off" spellcheck="false">
+        <p class="hint">Use name=value or multiple name=value pairs separated by semicolons. The value stays in memory.</p>
+        <button class="secondary" formaction="/validate-cookie">Validate Cookie</button>
+
+        <label for="scope">Collection Scope</label>
+        <input id="scope" value="{{ scope }}" readonly>
+
+        <label for="catalogue_file">Local Catalogue JSON</label>
+        <input id="catalogue_file" name="catalogue_file" type="text" value="{{ catalogue_file }}" placeholder="C:\\data\\dir_tree.json">
+        <p class="hint">Planning reads this local file only. A Cookie is not required. Offline extraction services are not started by this page.</p>
+
+        <label for="output_directory">Output Directory</label>
+        <input id="output_directory" name="output_directory" type="text" value="{{ output_directory }}" placeholder="C:\\data\\icpau-corpus">
+        <p class="hint">Choose a location outside this Git repository.</p>
+
+        <button class="primary" formaction="/preview">Preview Collection</button>
+        <button class="secondary" type="button" disabled aria-disabled="true">Start Collection — Not Enabled Yet</button>
+      </form>
+
+      {% if plan_summary %}
+      <section class="plan-results" aria-labelledby="plan-heading">
+        <p class="no-download">NO FILES HAVE BEEN DOWNLOADED</p>
+        <h2 id="plan-heading">Collection preview</h2>
+        <p class="readiness {% if plan_summary.collection_ready %}ready{% else %}not-ready{% endif %}">
+          COLLECTION {% if plan_summary.collection_ready %}READY{% else %}NOT READY{% endif %}
+        </p>
+        <dl class="metrics">
+          <div><dt>Catalogue records</dt><dd>{{ plan_summary.total_references }}</dd></div>
+          <div><dt>Included</dt><dd>{{ plan_summary.included_references }}</dd></div>
+          <div><dt>Excluded</dt><dd>{{ plan_summary.excluded_references }}</dd></div>
+          <div><dt>Review</dt><dd>{{ plan_summary.review_references }}</dd></div>
+          <div><dt>Unique URLs to download</dt><dd>{{ plan_summary.unique_download_urls }}</dd></div>
+          <div><dt>Duplicate references</dt><dd>{{ plan_summary.duplicate_catalogue_references }}</dd></div>
+          <div><dt>Duplicate archive content</dt><dd>{{ plan_summary.duplicate_archive_content_references }}</dd></div>
+          <div><dt>Distinct planned sources</dt><dd>{{ plan_summary.estimated_distinct_source_downloads }}</dd></div>
+        </dl>
+        <div class="breakdowns">
+          <div>
+            <h3>Included by category</h3>
+            <ul>{% for label, count in plan_summary.included_by_category.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Excluded by reason</h3>
+            <ul>{% for label, count in plan_summary.excluded_by_reason.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Archive decisions</h3>
+            {% if plan_summary.archive_decisions %}
+            <ul>{% for label, count in plan_summary.archive_decisions.items() %}<li>{{ label }}: {{ count }}</li>{% endfor %}</ul>
+            {% else %}<p class="hint">No archive evidence decisions in this catalogue.</p>{% endif %}
+          </div>
+        </div>
+        <p class="hint">Plan artifacts: {{ plan_run_directory }}</p>
+      </section>
+      {% endif %}
+    </main>
+  </body>
+</html>

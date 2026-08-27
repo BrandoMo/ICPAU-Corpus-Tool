@@ -1,0 +1,106 @@
+policy_version: 2
+
+qualification:
+  include:
+    - CPA
+  include_labels:
+    CPA:
+      - CPA
+      - CPA(U)
+      - CPA Previous
+      - CPA Solutions November 2017
+  exclude:
+    - ATD
+    - ATC
+    - CTA
+  exclude_labels:
+    ATD:
+      - ATD
+      - ATD Previous
+    ATC:
+      - ATC
+    CTA:
+      - CTA
+
+filename_qualification:
+  precedence: after_explicit_hierarchy
+  anchor: start_of_filename
+  separator_pattern: "[\\s_.(\\-]"
+  rule_ids:
+    CPA: EXPLICIT_FILENAME_QUALIFICATION_CPA
+    ATD: EXPLICIT_FILENAME_QUALIFICATION_ATD
+    ATC: EXPLICIT_FILENAME_QUALIFICATION_ATC
+    CTA: EXPLICIT_FILENAME_QUALIFICATION_CTA
+
+archive_necessity:
+  precedence: after_qualification_evidence
+  evidence_source: reports/archive_scope_analysis.csv
+  target_missing_direct: include
+  target_fully_available_direct: exclude
+  unknown: review
+
+non_document_image:
+  rule_id: EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE
+  decision: exclude
+  precedence: after_target_and_archive_evidence
+  evidence_source: reports/non_document_image_evidence.csv
+  required_evidence:
+    - local_file_metadata
+    - human_visual_inspection
+  extension_alone_is_sufficient: false
+
+collection_execution:
+  max_attempts: 2
+  retryable_outcomes:
+    - NETWORK_ERROR
+    - DOWNLOAD_FAILED
+  retryable_error_categories:
+    - NETWORK_ERROR
+    - HTTP_ERROR
+    - INCOMPLETE_RESPONSE
+  auth_failure_action: pause_auth_required
+
+archive_extraction:
+  recursive_enabled: true
+  maximum_nested_depth: 3
+  maximum_extracted_bytes: 104857600
+  maximum_member_count: 10000
+  maximum_compression_ratio: 200
+  member_scope_behaviour: qualification_path_and_anchored_label
+  unknown_member_action: REVIEW
+
+categories:
+  include:
+    question_papers:
+      rule_id: INCLUDE_CPA_QUESTION_PAPERS
+      branch_labels:
+        - PAST PAPERS
+    solutions:
+      rule_id: INCLUDE_CPA_SOLUTIONS
+      branch_labels:
+        - SOLUTIONS
+    comments:
+      rule_id: INCLUDE_CPA_COMMENTS
+      branch_labels:
+        - COMMENTS
+    model_material:
+      rule_id: INCLUDE_CPA_MODEL_MATERIAL
+      branch_labels:
+        - MODEL PAPERS 2023
+  exclude:
+    student_engagement_webinars:
+      rule_id: EXCLUDE_CATEGORY_STUDENT_ENGAGEMENT_WEBINARS
+      branch_labels:
+        - STUDENT ENGAGEMENT WEBINARS
+    engagement_seminar:
+      rule_id: EXCLUDE_CATEGORY_ENGAGEMENT_SEMINAR
+      branch_labels:
+        - ENGAGEMENT SEMINAR
+    seminar_presentations:
+      rule_id: EXCLUDE_CATEGORY_SEMINAR_PRESENTATIONS
+      branch_labels:
+        - seminar_presentations
+
+unknown:
+  action: review
+  reason_code: REVIEW_UNKNOWN_SCOPE

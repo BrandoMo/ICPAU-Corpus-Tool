@@ -1,4 +1,4 @@
-"""Stable paths for repository-managed application resources."""
+"""Stable paths for installed package resources and external output."""
 
 from pathlib import Path
 
@@ -7,13 +7,15 @@ from .models import OutputLayout
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = PACKAGE_DIR.parents[1]
-WEB_DIR = PROJECT_ROOT / "web"
+RESOURCE_DIR = PACKAGE_DIR / "resources"
+WEB_DIR = RESOURCE_DIR / "web"
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
-CONFIG_DIR = PROJECT_ROOT / "config"
+CONFIG_DIR = RESOURCE_DIR / "config"
 DEFAULT_SCOPE_FILE = CONFIG_DIR / "acquisition_scope.yaml"
-DEFAULT_ARCHIVE_EVIDENCE_FILE = PROJECT_ROOT / "reports" / "archive_scope_analysis.csv"
-DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE = PROJECT_ROOT / "reports" / "non_document_image_evidence.csv"
+EVIDENCE_DIR = RESOURCE_DIR / "evidence"
+DEFAULT_ARCHIVE_EVIDENCE_FILE = EVIDENCE_DIR / "archive_scope_analysis.csv"
+DEFAULT_NON_DOCUMENT_IMAGE_EVIDENCE_FILE = EVIDENCE_DIR / "non_document_image_evidence.csv"
 
 
 class UnsafeOutputRootError(ValueError):

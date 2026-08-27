@@ -1,0 +1,2 @@
+catalogue_record_id,portal_path,sha256_if_local,size_bytes,width,height,media_type,evidence_source,determination,rule_id,evidence
+rec_e7309ee8d4316fd75c8b,Students/PAST PAPERS/142550.jpg,3b08d1d724d280430813faa75de43fcbf3330df1ad8bc7936153df8f8c1eb32e,6003,103,158,image/jpeg,local_metadata_and_human_visual_inspection,NON_DOCUMENT_PORTAL_IMAGE,EXCLUDE_NON_DOCUMENT_PORTAL_IMAGE,"Small non-document portal/source image artifact confirmed by deterministic local metadata and human visual inspection; the image extension alone is not the basis for exclusion."

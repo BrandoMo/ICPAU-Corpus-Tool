@@ -13,7 +13,26 @@ The application does **not** fetch a catalogue, crawl ICPAU, download source fil
 - Python 3.10 or newer
 - Internet access during installation so `pip` can obtain declared dependencies, unless they are already cached
 
-## Install and run
+## Install a release package
+
+Create a virtual environment, then install the built wheel without an editable source checkout:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install C:\path\to\icpau_corpus_tool-0.1.0-py3-none-any.whl
+icpau-corpus
+```
+
+The command starts the application at <http://127.0.0.1:8765> and opens that address in the default browser. Use `Ctrl+C` in the terminal to stop it. If port 8765 is occupied, stop the other service or run `icpau-corpus --port 8766`. Use `icpau-corpus --no-browser` for unattended verification.
+
+For command options:
+
+```powershell
+icpau-corpus --help
+```
+
+## Install from source for development
 
 From this repository:
 
@@ -24,13 +43,7 @@ python -m pip install -e ".[test]"
 icpau-corpus
 ```
 
-The command starts the application at <http://127.0.0.1:8765> and opens that address in the default browser. Use `Ctrl+C` in the terminal to stop it. If port 8765 is occupied, the command exits with a clear message; either stop the other service or run `icpau-corpus --port 8766`.
-
-For command options:
-
-```powershell
-icpau-corpus --help
-```
+Editable installation is for development only; normal release acceptance installs the wheel non-editably.
 
 ## Data boundary
 
@@ -65,7 +78,7 @@ The preview writes:
   plan_summary.json
 ```
 
-No PDF, ZIP, or other source document is downloaded.
+No PDF, ZIP, or other source document is downloaded. Future authorized collection runs write queue, state, download-manifest, failure, extraction-manifest, complete-inventory, and complete-report artifacts beneath `<output-root>/_metadata/runs/<RUN_ID>/`; original and extracted physical files remain beneath `<output-root>/corpus/`. Live collection is not enabled in the current UI.
 
 ## Offline orchestration development
 
@@ -79,6 +92,8 @@ No PDF, ZIP, or other source document is downloaded.
 
 ```powershell
 pytest
+python -m build
+python -m icpau_corpus.package_audit dist\icpau_corpus_tool-0.1.0-py3-none-any.whl
 ```
 
 See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).

@@ -31,6 +31,13 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+icpau_corpus = [
+    "resources/config/*.yaml",
+    "resources/evidence/*.csv",
+    "resources/web/templates/*.html",
+    "resources/web/static/*.css",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-
