@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
 import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -24,7 +25,11 @@ from .url_encoding import normalize_url
 
 
 MAX_LIVE_ACCEPTANCE_DOWNLOADS = 3
-DEFAULT_ACCEPTANCE_OUTPUT = Path(r"D:\ICPAU_Corpus_Live_Acceptance")
+
+
+def _default_acceptance_output() -> Path:
+    """Return a portable diagnostic output base without developer-machine paths."""
+    return Path(tempfile.gettempdir()) / "icpau-corpus-live-acceptance"
 
 
 def _discover_reference_workspaces() -> tuple[Path, ...]:
@@ -218,7 +223,7 @@ class LiveAcceptanceService:
     def __init__(
         self,
         *,
-        output_base: Path = DEFAULT_ACCEPTANCE_OUTPUT,
+        output_base: Path | None = None,
         samples: tuple[AcceptanceSample, ...] = AUTHORIZED_SAMPLES,
         downloader=download_file,
         reference_workspaces: tuple[Path, ...] = DEFAULT_REFERENCE_WORKSPACES,
@@ -229,7 +234,7 @@ class LiveAcceptanceService:
             raise ValueError("Controlled live acceptance sample identifiers must be unique.")
         if not any(sample.requires_ampersand_encoding for sample in samples):
             raise ValueError("Controlled live acceptance requires an ampersand-path sample.")
-        self.output_base = validate_output_root(output_base)
+        self.output_base = validate_output_root(output_base or _default_acceptance_output())
         self.samples = samples
         self.downloader = downloader
         self.reference_workspaces = reference_workspaces

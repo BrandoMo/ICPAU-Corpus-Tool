@@ -1,12 +1,17 @@
 # ICPAU Corpus Tool
 
-ICPAU Corpus Tool is a local application foundation for controlled collection of the CPA corpus published by the Institute of Certified Public Accountants of Uganda (ICPAU).
+ICPAU Corpus Tool is a local Windows-oriented application for acquiring and organizing accessible ICPAU CPA materials into a browsable Question Bank. Users provide their own authorized ICPAU session Cookie; the software does not distribute the ICPAU corpus.
 
-## Current status
+## What it does
 
-Pass 9 adds the local Question Bank interface over the deterministic Pass 8 structured exports. It provides collection switching, normal build/rebuild, explicit index states, filters, pagination, logical-exam pages, preferred and audit asset views, review visibility, and safe local PDF viewing. The UI does not re-identify files and uses no database.
+- previews the scoped CPA collection before any download;
+- starts, pauses, resumes, and recovers interrupted collection runs;
+- extracts applicable archives and builds a physical inventory;
+- identifies logical exams and relates Question Papers, Solutions, and Examiner Comments;
+- preserves preferred, duplicate, alternate, partial, and review-required evidence;
+- provides local filters, provenance views, and safe browser PDF access.
 
-The acquisition workflow now runs DOWNLOAD, EXTRACTION, INVENTORY, STRUCTURE, and COMPLETE. `COLLECTION_READY` still means only that acquisition planning has zero `REVIEW` records; Question Bank `READY` and `REVIEW_REQUIRED` describe the separate structured-index state.
+All source files remain on the user's computer. The local application has no database, cloud service, telemetry, OCR, LLM, embedding, or vector-store dependency.
 
 ## Requirements
 
@@ -20,7 +25,7 @@ Create a virtual environment, then install the built wheel without an editable s
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install C:\path\to\icpau_corpus_tool-0.1.0-py3-none-any.whl
+python -m pip install C:\path\to\icpau_corpus_tool-1.0.0-py3-none-any.whl
 icpau-corpus
 ```
 
@@ -60,6 +65,8 @@ The external layout is:
 ```
 
 Cookie header values are accepted through the password-style UI field and retained only in the running application process for validation and collection requests. They are never written to configuration, logs, HTML responses, URLs, manifests, summaries, or run ledgers. Restarting the application therefore requires Cookie validation again.
+
+Only use access and materials you are authorized to use. This repository and its release packages contain software, generated fixtures, and portable rules—not downloaded ICPAU documents.
 
 ## Normal collection workflow
 
@@ -126,7 +133,7 @@ All corpus files stay on the user's PC. The application serves known indexed PDF
 ```powershell
 pytest
 python -m build
-python -m icpau_corpus.package_audit dist\icpau_corpus_tool-0.1.0-py3-none-any.whl
+python -m icpau_corpus.package_audit dist\icpau_corpus_tool-1.0.0-py3-none-any.whl
 ```
 
-See [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [SCOPE_RULE_EVIDENCE.md](docs/SCOPE_RULE_EVIDENCE.md), [ARCHIVE_ACQUISITION_POLICY.md](docs/ARCHIVE_ACQUISITION_POLICY.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md), [QUESTION_BANK.md](docs/QUESTION_BANK.md), [DOWNLOADER_MIGRATION.md](docs/DOWNLOADER_MIGRATION.md), [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md), and [DEVELOPMENT_HISTORY.md](docs/DEVELOPMENT_HISTORY.md).
+Start with the [User Guide](docs/USER_GUIDE.md) and [Troubleshooting](docs/TROUBLESHOOTING.md). Technical references include [CORPUS_SCOPE.md](docs/CORPUS_SCOPE.md), [COLLECTION_EXECUTION.md](docs/COLLECTION_EXECUTION.md), [ARCHIVE_EXTRACTION.md](docs/ARCHIVE_EXTRACTION.md), [STRUCTURED_CORPUS.md](docs/STRUCTURED_CORPUS.md), [QUESTION_BANK.md](docs/QUESTION_BANK.md), and [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).

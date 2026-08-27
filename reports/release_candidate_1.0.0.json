@@ -1,0 +1,46 @@
+{
+  "source_commit": "4eb8d475b7d11e82fa06085686a1ffa2f6e32805",
+  "package_version": "1.0.0",
+  "wheel": {
+    "filename": "icpau_corpus_tool-1.0.0-py3-none-any.whl",
+    "sha256": "ac3355760838d095e22719fc29f078ad794b860d1fa47b3bf17412a869cbe2eb",
+    "size_bytes": 87862,
+    "contained_file_count": 41,
+    "audit": "VALID"
+  },
+  "sdist": {
+    "filename": "icpau_corpus_tool-1.0.0.tar.gz",
+    "sha256": "d070c5276e612deed39eafaf5884ee02260762411231f8fce3ff8284347ffcd5",
+    "size_bytes": 77358,
+    "contained_file_count": 48,
+    "audit": "VALID"
+  },
+  "tests_passed": 180,
+  "syntax_compilation": "VALID",
+  "fresh_wheel_install": "VALID_SITE_PACKAGES",
+  "fresh_sdist_install": "VALID_SITE_PACKAGES",
+  "http_routes": {"home": 200, "question_bank": 200, "static_css": 200},
+  "generated_end_to_end": "VALID",
+  "restart_resume": "VALID_ZERO_SUCCESSFUL_REPEATS",
+  "historical_regression": {
+    "physical_qps": 1225,
+    "logical_qps": 1059,
+    "solutions": 982,
+    "comments": 481,
+    "structured_documents": 2698,
+    "preferred_component_assets": 2157,
+    "exact_duplicates": 531,
+    "unresolved_relationships": 0,
+    "missing_curriculum_qps_2012_2026": 0
+  },
+  "question_bank_full_authority": "VALID_1059_LOGICAL_EXAMS",
+  "secret_audit": "VALID_SYNTHETIC_VALUES_ONLY",
+  "filesystem_security": "VALID",
+  "tracked_repository": {"file_count": 83, "payload_bytes": 540274},
+  "license": "ABSENT_USER_DECISION_REQUIRED",
+  "full_collection_executed": false,
+  "live_downloads_during_pass_10": 0,
+  "source_files_modified": 0,
+  "corpus_files_bundled": 0,
+  "release_candidate_status": "VALID"
+}

@@ -1,0 +1,21 @@
+# Release Checklist
+
+- [ ] Git working tree clean and intended source commit recorded
+- [ ] Version is correct and sourced consistently
+- [ ] Full `pytest` passes
+- [ ] Python syntax compilation passes
+- [ ] `git diff --check` passes
+- [ ] Wheel and sdist build successfully
+- [ ] Wheel and sdist payload audits pass
+- [ ] Fresh wheel install imports from site-packages
+- [ ] `icpau-corpus --help` and `icpau-corpus --no-browser` work
+- [ ] Home, Question Bank, and static resources return HTTP 200
+- [ ] Generated end-to-end and restart/resume acceptance pass without external network
+- [ ] Historical authority and full QuestionBankService regressions pass read-only
+- [ ] Cookie/secret scan passes
+- [ ] Source immutability and filesystem-boundary tests pass
+- [ ] Zero corpus documents, secrets, environments, build outputs, or Git metadata are bundled
+- [ ] Tracked repository file count and payload size recorded
+- [ ] LICENSE presence or absence reported for user decision
+- [ ] Git tag created manually
+- [ ] Git push and GitHub release completed manually

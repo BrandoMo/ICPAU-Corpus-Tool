@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "icpau-corpus-tool"
-version = "0.1.0"
-description = "Local application foundation for controlled ICPAU corpus acquisition."
+dynamic = ["version"]
+description = "Local tool for acquiring and organizing accessible ICPAU CPA materials into a browsable Question Bank."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -30,6 +30,9 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "icpau_corpus.__version__"}
 
 [tool.setuptools.package-data]
 icpau_corpus = [

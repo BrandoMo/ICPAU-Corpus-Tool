@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import re
+import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -69,10 +70,51 @@ def inspect_wheel(path: Path) -> dict[str, object]:
     }
 
 
+def inspect_sdist(path: Path) -> dict[str, object]:
+    """Return the equivalent prohibited-payload audit for a source archive."""
+    source = Path(path).resolve()
+    prohibited: list[dict[str, str]] = []
+    contained_size = 0
+    file_count = 0
+    with tarfile.open(source, "r:gz") as archive:
+        for member in archive.getmembers():
+            if not member.isfile():
+                continue
+            file_count += 1
+            member_path = PurePosixPath(member.name)
+            normalized_parts = {part.casefold() for part in member_path.parts}
+            reason = ""
+            if member_path.suffix.casefold() in PROHIBITED_SUFFIXES:
+                reason = "PROHIBITED_SUFFIX"
+            elif member_path.name.casefold() in PROHIBITED_NAMES:
+                reason = "PROHIBITED_SECRET_FILENAME"
+            elif normalized_parts.intersection(PROHIBITED_DIRECTORIES):
+                reason = "PROHIBITED_DIRECTORY"
+            extracted = archive.extractfile(member)
+            data = extracted.read() if extracted is not None else b""
+            contained_size += len(data)
+            if not reason and any(token in data for token in PROHIBITED_CONTENT):
+                reason = "DEVELOPER_PATH_OR_USERNAME"
+            if not reason and HISTORICAL_RUN_ID.search(data):
+                reason = "HISTORICAL_RUN_ID"
+            if reason:
+                prohibited.append({"path": member.name, "reason": reason})
+    return {
+        "sdist": source.name,
+        "sdist_size": source.stat().st_size,
+        "sdist_sha256": sha256_file(source),
+        "contained_file_count": file_count,
+        "contained_uncompressed_size": contained_size,
+        "prohibited_package_payloads": prohibited,
+        "passed": not prohibited,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Audit a built wheel for prohibited release payloads.")
-    parser.add_argument("wheel", type=Path)
-    result = inspect_wheel(parser.parse_args(argv).wheel)
+    parser = argparse.ArgumentParser(description="Audit a built wheel or .tar.gz sdist for prohibited release payloads.")
+    parser.add_argument("archive", type=Path)
+    archive = parser.parse_args(argv).archive
+    result = inspect_sdist(archive) if archive.name.endswith(".tar.gz") else inspect_wheel(archive)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result["passed"] else 1
 
